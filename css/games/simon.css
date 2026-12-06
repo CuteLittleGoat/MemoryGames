@@ -1,0 +1,48 @@
+/*
+ * simon.css — plansza gry Simon.
+ * Pola w spoczynku są przygaszone; rozświetlone (.lit) mają pełny kolor i poświatę.
+ * Każde pole ma też symbol (kształt), aby nie polegać wyłącznie na kolorze.
+ */
+
+.simon-board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 12px;
+  width: var(--board-size);
+}
+/* 6 pól = 2 kolumny × 3 wiersze — węższa plansza, aby zmieściła się w pionie */
+.simon-board.simon-6 { width: calc(var(--board-size) * 0.72); }
+
+.simon-pad {
+  aspect-ratio: 1 / 1;
+  border: 0;
+  padding: 0;
+  border-radius: 18px;
+  background: var(--pad-color);
+  opacity: 0.38;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity .12s ease-out, transform .12s ease-out, box-shadow .12s ease-out;
+}
+.simon-pad.lit {
+  opacity: 1;
+  transform: scale(1.03);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 0 28px 6px var(--pad-color);
+}
+.simon-board.is-locked .simon-pad { cursor: default; }
+
+/* Klasyczny układ 4 pól: zewnętrzne narożniki zaokrąglone jak w okrągłym Simonie */
+.simon-4 .simon-pad:nth-child(1) { border-top-left-radius: 100%; }
+.simon-4 .simon-pad:nth-child(2) { border-top-right-radius: 100%; }
+.simon-4 .simon-pad:nth-child(3) { border-bottom-left-radius: 100%; }
+.simon-4 .simon-pad:nth-child(4) { border-bottom-right-radius: 100%; }
+
+.simon-symbol {
+  width: 34%;
+  height: 34%;
+  color: rgba(10, 14, 32, 0.38);   /* kształt ma fill="currentColor" */
+  pointer-events: none;
+}
+.simon-pad.lit .simon-symbol { color: rgba(10, 14, 32, 0.5); }

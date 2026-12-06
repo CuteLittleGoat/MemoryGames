@@ -1,0 +1,36 @@
+/*
+ * odd-one-out.css — plansza Odd One Out.
+ * Każde pole to przycisk z rysunkiem SVG. .found — trafione (zielona ramka),
+ * .revealed — pokazane rozwiązanie (przerywana ramka), .shake — krótkie potrząśnięcie po błędnym wskazaniu.
+ */
+
+.ooo-cell {
+  background: #18224a;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  display: grid;
+  place-items: center;
+}
+.ooo-cell svg {
+  width: 78%;
+  height: 78%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.ooo-cell.found {
+  background: rgba(79, 209, 155, 0.18);
+  box-shadow: inset 0 0 0 3px var(--ok);
+}
+.ooo-cell.revealed {
+  background: rgba(124, 156, 255, 0.16);
+  outline: 3px dashed var(--accent);
+  outline-offset: -3px;
+}
+.ooo-board.is-solved .ooo-cell:not(.found):not(.revealed) { opacity: 0.55; }
+
+.ooo-cell.shake { animation: ooo-shake .35s ease-in-out; }
+@keyframes ooo-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}

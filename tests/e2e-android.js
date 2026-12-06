@@ -1,0 +1,350 @@
+/*
+ * e2e-android.js — test automatyczny aplikacji w emulacji telefonu z Androidem (Chrome, Pixel 7).
+ *
+ * Uruchomienie (wymaga Node.js i pakietu Playwright z przeglądarką Chromium):
+ *   node tests/e2e-android.js
+ *
+ * Skrypt sam uruchamia lokalny serwer plików na wolnym porcie, otwiera aplikację w emulowanym
+ * telefonie (ekran dotykowy, mobilny Chrome) i przechodzi każdą grę: poprawne rozwiązanie,
+ * pomyłkę, przyciski. Sprawdza też: brak błędów w konsoli, brak poziomego przewijania,
+ * domyślne wyciszenie (brak AudioContext do czasu włączenia dźwięku), przycisk „Wstecz”.
+ * Zrzuty ekranu trafiają do katalogu tests/screenshots (ignorowanego przez git).
+ */
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { chromium, devices } = require('playwright');
+
+const ROOT = path.resolve(__dirname, '..');
+const SHOTS = path.join(__dirname, 'screenshots');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.md': 'text/markdown' };
+
+/* ---------- Prosty serwer plików statycznych ---------- */
+function startServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      let p = decodeURIComponent(req.url.split('?')[0]);
+      if (p.endsWith('/')) p += 'index.html';
+      const file = path.join(ROOT, p);
+      if (!file.startsWith(ROOT) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+      fs.createReadStream(file).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+
+/* ---------- Wyniki ---------- */
+const results = [];
+function check(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail });
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok || !detail ? '' : ' — ' + detail));
+}
+
+/* ---------- Pomocnicze ---------- */
+const statusText = (page) => page.$eval('.status', (e) => e.textContent);
+const statusTone = (page) => page.$eval('.status', (e) => e.dataset.tone);
+const inst = (page, expr) => page.evaluate('(() => { const i = MG.app.current.instance; return ' + expr + '; })()');
+async function tapButton(page, label) {
+  const btn = page.locator('.actions button', { hasText: label }).first();
+  await btn.tap();
+  // Czas na ewentualne zastępcze kliknięcie (ui.js, installTapFallback — 120 ms)
+  await page.waitForTimeout(200);
+}
+async function noOverflow(page) {
+  return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+}
+async function openGame(page, base, id) {
+  await page.goto(base + '#/' + id);
+  await page.waitForSelector('.game-screen');
+}
+// Zastosowanie poziomu trudności przez panel ustawień (jak zrobiłby to gracz)
+async function chooseLevel(page, levelLabel) {
+  await page.locator('.settings-btn').tap();
+  await page.locator('.chips-levels .chip', { hasText: levelLabel }).first().tap();
+  await page.locator('.modal-footer .btn-primary').tap();
+  await page.waitForSelector('.modal-backdrop', { state: 'detached' });
+}
+// Zmiana pojedynczej opcji w panelu ustawień
+async function chooseOption(page, settingLabel, optionLabel) {
+  await page.locator('.settings-btn').tap();
+  const row = page.locator('.setting', { has: page.locator('.setting-label', { hasText: settingLabel }) });
+  await row.locator('.chip', { hasText: optionLabel }).first().tap();
+  await page.locator('.modal-footer .btn-primary').tap();
+  await page.waitForSelector('.modal-backdrop', { state: 'detached' });
+}
+
+(async () => {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  const server = await startServer();
+  const base = 'http://127.0.0.1:' + server.address().port + '/index.html';
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, serviceWorkers: 'block' });
+
+  // Licznik tworzonych i zamykanych kontekstów audio (weryfikacja domyślnego wyciszenia)
+  await context.addInitScript(() => {
+    window.__audio = { created: 0, closed: 0 };
+    const Orig = window.AudioContext;
+    if (Orig) {
+      window.AudioContext = class extends Orig {
+        constructor(...a) { super(...a); window.__audio.created++; }
+        close() { window.__audio.closed++; return super.close(); }
+      };
+    }
+  });
+
+  const page = await context.newPage();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
+  const cdp = await context.newCDPSession(page);
+
+  // Przeciągnięcie palcem przez środki podanych pól planszy Flow (prawdziwe zdarzenia dotyku)
+  async function touchPath(cells, n) {
+    const box = await page.locator('.flow-svg').boundingBox();
+    // Jawny identyfikator dotyku (id: 1) — bez niego emulacja myli ten dotyk z późniejszymi tap() Playwrighta
+    const pt = (c) => ({ id: 1, x: box.x + ((c % n) + 0.5) * box.width / n, y: box.y + (Math.floor(c / n) + 0.5) * box.height / n });
+    const first = pt(cells[0]);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [first] });
+    for (let i = 1; i < cells.length; i++) {
+      const a = pt(cells[i - 1]), b = pt(cells[i]);
+      for (const t of [0.5, 1]) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ id: 1, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }] });
+      }
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(30);
+  }
+
+  try {
+    /* ===== Menu ===== */
+    await page.goto(base);
+    await page.waitForSelector('.game-card');
+    check('menu: 8 gier', (await page.$$('.game-card')).length === 8);
+    check('menu: domyślnie wyciszone', (await page.getAttribute('.mute-btn', 'aria-pressed')) === 'true');
+    check('menu: brak poziomego przewijania', await noOverflow(page));
+    await page.screenshot({ path: path.join(SHOTS, 'menu.png'), fullPage: true });
+
+    /* ===== Simon ===== */
+    await page.locator('a[href="#/simon"]').tap();
+    await page.waitForSelector('.simon-pad');
+    check('simon: 4 pola', (await page.$$('.simon-pad')).length === 4);
+    await chooseLevel(page, 'Wprowadzający'); // tryb narastający do 3 elementów
+    await tapButton(page, 'Start');
+    for (let round = 1; round <= 3; round++) {
+      await page.waitForFunction(() => MG.app.current.instance.phase === 'input', null, { timeout: 15000 });
+      const seq = await inst(page, 'i.sequence');
+      if (seq.length !== round) check('simon: długość rundy ' + round, false, 'jest ' + seq.length);
+      for (const idx of seq) await page.locator('.simon-pad').nth(idx).tap();
+    }
+    await page.waitForFunction(() => document.querySelector('.status').dataset.tone === 'ok' && /ukończone/.test(document.querySelector('.status').textContent));
+    check('simon: tryb narastający ukończony', true);
+    await tapButton(page, 'Nowe zadanie');
+    await page.waitForFunction(() => MG.app.current.instance.phase === 'input', null, { timeout: 15000 });
+    const sq = await inst(page, 'i.sequence');
+    await page.locator('.simon-pad').nth((sq[0] + 1) % 4).tap();
+    check('simon: pomyłka → łagodny komunikat', (await statusTone(page)) === 'warn');
+    check('simon: po pomyłce „Pokaż ponownie”', await page.locator('.actions button', { hasText: 'Pokaż ponownie' }).isVisible());
+    check('simon: brak AudioContext przy wyciszeniu', (await page.evaluate(() => window.__audio.created)) === 0);
+    // Tryb niezależny + sprawdzanie po całości + od końca
+    await chooseOption(page, 'Tryb', 'Niezależne');
+    await chooseOption(page, 'Sprawdzanie', 'Po całej sekwencji');
+    await chooseOption(page, 'Kolejność', 'Od końca');
+    await tapButton(page, 'Start');
+    await page.waitForFunction(() => MG.app.current.instance.phase === 'input', null, { timeout: 15000 });
+    const rev = await inst(page, 'i.sequence');
+    for (const idx of rev) await page.locator('.simon-pad').nth(idx).tap();
+    await tapButton(page, 'Sprawdź');
+    check('simon: niezależne, od końca, sprawdzenie całości', (await statusTone(page)) === 'ok', await statusText(page));
+    await page.screenshot({ path: path.join(SHOTS, 'simon.png') });
+
+    /* ===== Dźwięk ===== */
+    await page.locator('.topbar .mute-btn').tap();
+    check('dźwięk: włączenie tworzy AudioContext', (await page.evaluate(() => window.__audio.created)) === 1);
+    check('dźwięk: przycisk pokazuje stan włączony', (await page.getAttribute('.topbar .mute-btn', 'aria-pressed')) === 'false');
+    await page.locator('.topbar .mute-btn').tap();
+    check('dźwięk: wyciszenie zamyka AudioContext', (await page.evaluate(() => window.__audio.closed)) === 1);
+
+    /* ===== Okno zasad i przycisk Wstecz ===== */
+    await page.locator('.help-btn').tap();
+    await page.waitForSelector('.modal');
+    await page.goBack();
+    await page.waitForSelector('.modal-backdrop', { state: 'detached' });
+    check('wstecz: zamyka okno zasad, gra zostaje', await page.isVisible('.simon-board'));
+    await page.goBack();
+    await page.waitForSelector('.menu-screen');
+    check('wstecz: z gry wraca do menu', true);
+
+    /* ===== Memory ===== */
+    await openGame(page, base, 'memory');
+    const layout = await inst(page, 'i.layout');
+    const firstPair = layout[0];
+    const other = layout.findIndex((p) => p !== firstPair);
+    await page.locator('.memory-card').nth(0).tap();
+    await page.locator('.memory-card').nth(other).tap();
+    check('memory: nietrafiona para = informacja', /nie para/.test(await statusText(page)));
+    await page.waitForFunction(() => document.querySelectorAll('.memory-card.flipped').length === 0, null, { timeout: 4000 });
+    check('memory: karty zakryte po czasie', true);
+    const done = new Set();
+    for (let i = 0; i < layout.length; i++) {
+      if (done.has(i)) continue;
+      const j = layout.findIndex((p, k) => k !== i && p === layout[i]);
+      done.add(i); done.add(j);
+      await page.locator('.memory-card').nth(i).tap();
+      await page.locator('.memory-card').nth(j).tap();
+    }
+    check('memory: wszystkie pary → ukończone', /ukończone/.test(await statusText(page)));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(SHOTS, 'memory.png') });
+    await chooseLevel(page, 'Bardzo trudny');
+    check('memory: 6 × 8 = 48 kart', (await page.$$('.memory-card')).length === 48);
+    check('memory: plansza 6 × 8 mieści się w szerokości', await noOverflow(page));
+    await chooseOption(page, 'Rodzaj kart', 'Litery');
+    check('memory: litery A–a', (await page.$$('.memory-letter')).length === 48);
+    await page.screenshot({ path: path.join(SHOTS, 'memory-6x8.png') });
+
+    /* ===== Lights Out ===== */
+    await openGame(page, base, 'lights-out');
+    await tapButton(page, 'Podpowiedź');
+    check('lights out: podpowiedź zaznacza pole', (await page.$$('.lo-cell.hint')).length === 1);
+    await page.locator('.lo-cell').nth(0).tap();
+    await tapButton(page, 'Cofnij');
+    let sol = await inst(page, 'i.solution()');
+    for (let k = 0; k < sol.length; k++) if (sol[k]) await page.locator('.lo-cell').nth(k).tap();
+    check('lights out: rozwiązanie 3 × 3', (await statusTone(page)) === 'ok');
+    for (const lvl of ['Klasyczny', 'Rozszerzony']) {
+      await chooseLevel(page, lvl);
+      sol = await inst(page, 'i.solution()');
+      for (let k = 0; k < sol.length; k++) if (sol[k]) await page.locator('.lo-cell').nth(k).tap();
+      check('lights out: rozwiązanie poziomu ' + lvl, (await statusTone(page)) === 'ok');
+    }
+    await page.screenshot({ path: path.join(SHOTS, 'lights-out.png') });
+
+    /* ===== Visual Memory ===== */
+    await openGame(page, base, 'visual-memory');
+    await tapButton(page, 'Start');
+    await page.waitForFunction(() => MG.app.current.instance.phase === 'input', null, { timeout: 10000 });
+    const pat = await inst(page, 'i.pattern');
+    for (const k of pat) await page.locator('.vm-cell').nth(k).tap();
+    await tapButton(page, 'Sprawdź');
+    check('visual memory: poprawny wzór', (await statusTone(page)) === 'ok');
+    await tapButton(page, 'Nowy wzór');
+    await page.waitForFunction(() => MG.app.current.instance.phase === 'input', null, { timeout: 10000 });
+    const pat2 = await inst(page, 'i.pattern');
+    const wrong = [...Array(9).keys()].filter((k) => !pat2.includes(k)).slice(0, pat2.length);
+    for (const k of wrong) await page.locator('.vm-cell').nth(k).tap();
+    await tapButton(page, 'Sprawdź');
+    check('visual memory: błędny wzór → oznaczenia', (await page.$$('.vm-cell.miss')).length === wrong.length && (await page.$$('.vm-cell.missed')).length === pat2.length);
+    await page.screenshot({ path: path.join(SHOTS, 'visual-memory.png') });
+
+    /* ===== Chimp Test ===== */
+    await openGame(page, base, 'chimp-test');
+    let pos = await inst(page, 'i.positions');
+    await page.locator('.chimp-cell').nth(pos[1]).tap();
+    check('chimp: start od innej liczby → przypomnienie', /Zacznij od/.test(await statusText(page)));
+    for (const c of pos) await page.locator('.chimp-cell').nth(c).tap();
+    check('chimp: poprawna kolejność', (await statusTone(page)) === 'ok');
+    await tapButton(page, 'Nowy układ');
+    pos = await inst(page, 'i.positions');
+    await page.locator('.chimp-cell').nth(pos[0]).tap();
+    check('chimp: po „1” pozostałe zakryte', (await page.$$('.chimp-cell.covered')).length === pos.length - 1);
+    await page.locator('.chimp-cell').nth(pos[2]).tap();
+    check('chimp: zła kolejność → odsłonięcie układu', (await statusTone(page)) === 'warn' && (await page.$$('.chimp-cell.expected')).length === 1);
+    await page.screenshot({ path: path.join(SHOTS, 'chimp-test.png') });
+
+    /* ===== Odd One Out ===== */
+    await openGame(page, base, 'odd-one-out');
+    for (const lvl of ['Wprowadzający', 'Łatwy', 'Średni', 'Trudny', 'Zaawansowany']) {
+      await chooseLevel(page, lvl);
+      for (let r = 0; r < 6; r++) {
+        const odd = await inst(page, 'i.oddIndex');
+        const cnt = (await page.$$('.ooo-cell')).length;
+        await page.locator('.ooo-cell').nth((odd + 1) % cnt).tap();
+        if ((await statusTone(page)) !== 'warn') check('odd one out: błędne wskazanie (' + lvl + ')', false);
+        await page.locator('.ooo-cell').nth(odd).tap();
+        if ((await statusTone(page)) !== 'ok') check('odd one out: trafienie (' + lvl + ')', false, await statusText(page));
+        await tapButton(page, 'Następna plansza');
+      }
+      check('odd one out: 6 rund poziomu ' + lvl, true);
+    }
+    await page.screenshot({ path: path.join(SHOTS, 'odd-one-out.png') });
+
+    /* ===== Number Memory ===== */
+    await openGame(page, base, 'number-memory');
+    await chooseLevel(page, 'Wprowadzający');
+    await tapButton(page, 'Start');
+    await page.waitForFunction(() => MG.app.current.instance.phase === 'input', null, { timeout: 10000 });
+    let digits = await inst(page, 'i.digits');
+    await page.locator('.nm-key', { hasText: digits[0] }).first().tap();
+    await tapButton(page, 'Sprawdź');
+    check('number memory: niepełna odpowiedź → „Brakuje”', /Brakuje/.test(await statusText(page)));
+    for (const d of digits.slice(1)) await page.locator('.nm-key').filter({ hasText: new RegExp('^' + d + '$') }).first().tap();
+    await tapButton(page, 'Sprawdź');
+    check('number memory: poprawny ciąg', (await statusTone(page)) === 'ok');
+    await tapButton(page, 'Dłuższy ciąg');
+    check('number memory: +1 cyfra', /4 cyfry/.test(await page.textContent('.settings-summary')));
+    await page.waitForFunction(() => MG.app.current.instance.phase === 'input', null, { timeout: 10000 });
+    digits = await inst(page, 'i.digits');
+    const wrongDigits = digits.split('').map((d) => String((+d + 1) % 10));
+    for (const d of wrongDigits) await page.locator('.nm-key').filter({ hasText: new RegExp('^' + d + '$') }).first().tap();
+    await tapButton(page, 'Sprawdź');
+    check('number memory: błąd → porównanie z oryginałem', (await page.$$('.nm-compare-row')).length === 2);
+    await page.screenshot({ path: path.join(SHOTS, 'number-memory.png') });
+
+    /* ===== Flow Free ===== */
+    for (const lvl of ['Wprowadzający', 'Łatwy', 'Trudny', 'Bardzo trudny']) {
+      await openGame(page, base, 'flow-free');
+      await chooseLevel(page, lvl);
+      const n = await page.evaluate(() => MG.app.current.shell.values.size);
+      const solution = await inst(page, 'i.solution');
+      // Przecięcie cudzej trasy musi być zablokowane
+      await touchPath(solution[0], n);
+      const blockedPath = solution[1].slice();
+      const before = await inst(page, 'i.paths[0].length');
+      for (const p of solution.slice(1)) await touchPath(p, n);
+      check('flow: rozwiązanie ' + lvl + ' (' + n + '×' + n + ')', await inst(page, 'i.solved'), await statusText(page));
+      check('flow: trasa 1 nienaruszona przez inne', before === (await inst(page, 'i.paths[0].length')));
+      if (lvl === 'Łatwy') {
+        await tapButton(page, 'Cofnij');
+        check('flow: cofnij usuwa ostatnią trasę', !(await inst(page, 'i.solved')));
+        await page.screenshot({ path: path.join(SHOTS, 'flow-free-partial.png') });
+        // Próba poprowadzenia trasy przez cudzą — palec od końca ostatniej pary przez pola pary 1
+        const last = solution[solution.length - 1];
+        await touchPath([last[0]].concat(solution[0].slice(1, 3)), n);
+        const p0 = await inst(page, 'i.paths[0]');
+        check('flow: wejście na cudzą trasę zablokowane', JSON.stringify(p0) === JSON.stringify(solution[0]));
+        void blockedPath;
+      }
+    }
+    await page.screenshot({ path: path.join(SHOTS, 'flow-free.png') });
+
+    /* ===== Mały ekran (360 × 740) ===== */
+    const small = await browser.newContext({ ...devices['Galaxy S9+'], viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
+    const sp = await small.newPage();
+    for (const id of ['', 'simon', 'memory', 'lights-out', 'visual-memory', 'chimp-test', 'odd-one-out', 'number-memory', 'flow-free']) {
+      await sp.goto(base + '#/' + id);
+      await sp.waitForTimeout(150);
+      const ok = await noOverflow(sp);
+      const fits = await sp.evaluate(() => {
+        const a = document.querySelector('.actions');
+        return !a || a.getBoundingClientRect().bottom <= window.innerHeight + 1;
+      });
+      check('360px: ' + (id || 'menu') + ' bez poziomego przewijania', ok);
+      if (id) check('360px: ' + id + ' przyciski widoczne bez przewijania', fits);
+      if (id) await sp.screenshot({ path: path.join(SHOTS, 'small-' + id + '.png') });
+    }
+    await small.close();
+
+    check('brak błędów w konsoli', errors.length === 0, errors.join(' | '));
+  } catch (e) {
+    check('wyjątek testu', false, e.stack);
+  }
+
+  await browser.close();
+  server.close();
+  const failed = results.filter((r) => !r.ok);
+  console.log('\n' + (results.length - failed.length) + '/' + results.length + ' testów zaliczonych');
+  process.exit(failed.length ? 1 : 0);
+})();

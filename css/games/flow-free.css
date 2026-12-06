@@ -1,0 +1,48 @@
+/*
+ * flow-free.css — plansza Flow Free rysowana w SVG.
+ * Kolory pól i linii są ustawiane atrybutami w JS (każda para ma własny kolor);
+ * tutaj zdefiniowane są wyłącznie grubości linii, siatka i wygląd numerów.
+ * touch-action: none — przeciąganie palcem po planszy nie przewija strony.
+ */
+
+.flow-board { width: var(--board-size); }
+
+.flow-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background: #141c3b;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.flow-cell {
+  stroke: rgba(255, 255, 255, 0.11);
+  stroke-width: 2;
+}
+
+.flow-line {
+  fill: none;
+  stroke-width: 34;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flow-end.done {
+  stroke: #ffffff;
+  stroke-width: 5;
+}
+
+.flow-label {
+  font-family: var(--font);
+  font-size: 36px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: #10162b;
+  pointer-events: none;
+}
+
+.flow-board.is-solved .flow-svg { box-shadow: 0 0 0 3px var(--ok); }

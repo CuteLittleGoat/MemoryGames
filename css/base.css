@@ -1,0 +1,438 @@
+/*
+ * base.css — style wspólne całej aplikacji: zmienne kolorów, typografia, przyciski,
+ * menu główne, szkielet ekranu gry, okna modalne, panel ustawień, powiadomienia.
+ * Projektowane przede wszystkim dla telefonów z Androidem (Chrome) w orientacji pionowej.
+ */
+
+/* ---------- Zmienne motywu ---------- */
+:root {
+  --bg: #0f1530;            /* tło aplikacji */
+  --bg-2: #121a38;          /* tło pasków */
+  --surface: #1b2549;       /* karty, przyciski */
+  --surface-2: #243058;     /* przyciski wciśnięte / pola planszy */
+  --surface-3: #2f3c6c;     /* obramowania aktywne */
+  --border: rgba(255, 255, 255, 0.09);
+  --text: #eef1fb;          /* tekst główny */
+  --text-muted: #a6b0d2;    /* tekst pomocniczy */
+  --accent: #7c9cff;        /* akcent (niebieski) */
+  --accent-strong: #5d7ef7;
+  --accent-ink: #0d1430;    /* tekst na akcencie */
+  --ok: #4fd19b;            /* poprawnie */
+  --warn: #f5b85b;          /* spróbuj ponownie (łagodny, nie czerwony) */
+  --danger: #ff8a80;        /* oznaczenie pomyłki na planszy */
+  --radius: 16px;
+  --radius-sm: 10px;
+  --gap: 12px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --mono: "Roboto Mono", "Noto Sans Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /*
+   * Rozmiar kwadratowej planszy: mieści się w szerokości ekranu i w wysokości pozostałej
+   * po pasku górnym, komunikacie i przyciskach. Dolna granica 250px — na bardzo niskich
+   * ekranach (telefon poziomo) strona po prostu się przewija.
+   */
+  --chrome-h: 268px;
+  --board-size: max(250px, min(94vw, calc(100vh - var(--chrome-h)), 560px));
+}
+@supports (height: 100dvh) {
+  :root {
+    /* dvh uwzględnia chowający się pasek adresu Chrome na Androidzie */
+    --board-size: max(250px, min(94vw, calc(100dvh - var(--chrome-h)), 560px));
+  }
+}
+
+/* ---------- Reset i podstawy ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: radial-gradient(120% 80% at 50% -10%, #1d2856 0%, var(--bg) 60%) fixed;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;  /* brak niebieskiego błysku przy dotknięciu */
+  overscroll-behavior-y: none;               /* brak „odciągnij, aby odświeżyć” podczas gry */
+}
+
+body.modal-open { overflow: hidden; }
+
+button, input { font: inherit; color: inherit; }
+
+button {
+  touch-action: manipulation;   /* brak opóźnienia i powiększania przy podwójnym dotknięciu */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+h1, h2, h3, p { margin: 0; }
+
+a { color: var(--accent); }
+
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.noscript { padding: 24px; text-align: center; }
+
+/* ---------- Ikony ---------- */
+.icon { display: inline-flex; width: 24px; height: 24px; }
+.icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon svg .fill { fill: currentColor; stroke: none; }
+
+/* ---------- Przyciski ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color .15s, transform .08s, opacity .15s;
+}
+.btn:active:not(:disabled) { transform: scale(0.97); background: var(--surface-2); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+}
+.btn-primary:active:not(:disabled) { background: var(--accent-strong); }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.icon-btn:active { background: var(--surface-2); }
+.icon-btn svg {
+  width: 24px; height: 24px;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Przycisk wyciszenia: wyróżniony, gdy dźwięk jest WŁĄCZONY */
+.mute-btn { color: var(--text-muted); }
+.mute-btn.is-on { color: var(--accent); background: rgba(124, 156, 255, 0.14); }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Menu główne ---------- */
+.menu-screen {
+  padding: calc(14px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
+}
+.menu-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.menu-title { flex: 1; min-width: 0; }
+.menu-title h1 { font-size: 24px; line-height: 1.2; font-weight: 750; letter-spacing: -0.01em; }
+.menu-title p { color: var(--text-muted); font-size: 14px; margin-top: 2px; }
+.menu-intro { color: var(--text-muted); font-size: 14.5px; margin: 4px 0 16px; }
+
+.game-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+@media (min-width: 560px) {
+  .game-list { grid-template-columns: 1fr 1fr; }
+}
+
+.game-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  min-height: 84px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform .08s, background-color .15s;
+}
+.game-card:active { transform: scale(0.985); background: var(--surface-2); }
+.game-card-icon {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card-accent) 18%, transparent);
+  display: grid;
+  place-items: center;
+}
+.game-card-icon svg { width: 40px; height: 40px; }
+.game-card-text { display: flex; flex-direction: column; min-width: 0; }
+.game-card-title { font-size: 18px; font-weight: 700; }
+.game-card-subtitle { font-size: 13px; color: var(--card-accent); font-weight: 600; }
+.game-card-desc { font-size: 13.5px; color: var(--text-muted); margin-top: 2px; }
+
+.menu-footer { margin-top: 18px; color: var(--text-muted); font-size: 13px; text-align: center; }
+
+/* ---------- Ekran gry ---------- */
+.game-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--safe-top) 0 calc(10px + var(--safe-bottom));
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  min-height: 56px;
+}
+.topbar-title { flex: 1; min-width: 0; padding: 0 4px; }
+.topbar-title h1 { font-size: 19px; line-height: 1.15; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-title p { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.game-meta { padding: 0 12px; }
+.settings-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.settings-btn:active { background: var(--surface); }
+.settings-btn .icon { color: var(--accent); flex: none; }
+.settings-summary { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settings-change { color: var(--accent); font-size: 13.5px; font-weight: 600; flex: none; }
+
+/* Komunikat opisowy (bez punktów) — kolor zależy od rodzaju informacji */
+.status {
+  margin: 10px 12px 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid transparent;
+  transition: background-color .2s, border-color .2s;
+}
+.status:empty { visibility: hidden; }
+.status[data-tone="go"] { border-color: rgba(124, 156, 255, 0.55); background: rgba(124, 156, 255, 0.12); }
+.status[data-tone="ok"] { border-color: rgba(79, 209, 155, 0.6); background: rgba(79, 209, 155, 0.13); }
+.status[data-tone="warn"] { border-color: rgba(245, 184, 91, 0.6); background: rgba(245, 184, 91, 0.12); }
+
+.board-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 8px;
+  min-height: 0;
+}
+.board {
+  position: relative;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;   /* brak menu kontekstowego przy przytrzymaniu */
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 12px;
+  justify-content: center;
+}
+.actions .btn { flex: 1 1 140px; max-width: 320px; }
+.actions:empty { display: none; }
+
+/* Siatka pól — wspólna dla wielu gier (kwadratowa plansza n × n) */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), 1fr);
+  gap: var(--grid-gap, 8px);
+  width: var(--board-size);
+}
+.cell {
+  aspect-ratio: 1 / 1;
+  border: 0;
+  border-radius: var(--cell-radius, 12px);
+  background: var(--surface-2);
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  touch-action: manipulation;
+  transition: background-color .15s, transform .08s, box-shadow .15s;
+}
+.cell:disabled { cursor: default; }
+
+/* ---------- Okno modalne ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(6, 9, 22, 0.66);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 0;
+  transition: opacity .18s;
+}
+.modal-backdrop.show { opacity: 1; }
+.modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 32px);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+@supports (height: 100dvh) {
+  .modal { max-height: calc(100dvh - 32px); }
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 4px 18px;
+}
+.modal-header h2 { flex: 1; font-size: 18px; font-weight: 700; }
+.modal-body {
+  padding: 6px 18px 12px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.modal-footer {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px calc(14px + var(--safe-bottom));
+  border-top: 1px solid var(--border);
+}
+.modal-footer .btn { flex: 1; }
+
+/* Na telefonie panel ustawień wysuwa się od dołu ekranu */
+@media (max-width: 599px) {
+  .modal-backdrop:has(.modal-sheet) { align-items: flex-end; padding: 0; }
+  .modal-sheet { border-radius: 20px 20px 0 0; max-height: 88vh; max-height: 88dvh; }
+}
+
+/* Treść zasad gry */
+.help { font-size: 15px; color: var(--text); }
+.help p { margin: 0 0 10px; }
+.help h3 { font-size: 15.5px; margin: 14px 0 6px; color: var(--accent); }
+.help ul, .help ol { margin: 0 0 10px; padding-left: 20px; }
+.help li { margin-bottom: 4px; }
+.help .note { color: var(--text-muted); font-size: 14px; }
+
+/* ---------- Panel ustawień ---------- */
+.setting { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.setting:last-child { border-bottom: 0; }
+.setting-label { font-size: 13.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+.setting-note { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.chip.active { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.chip-hint { font-size: 12px; font-weight: 500; opacity: 0.8; }
+.chips-levels .chip { flex: 1 1 140px; }
+
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper-btn { width: 52px; padding: 0; font-size: 24px; }
+.stepper-value { min-width: 72px; text-align: center; font-size: 20px; font-weight: 700; }
+
+/* ---------- Powiadomienie (toast) ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + var(--safe-bottom));
+  z-index: 80;
+  transform: translate(-50%, 20px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #e9edfb;
+  color: #141b38;
+  font-size: 14.5px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Ograniczenie animacji (ustawienie systemowe) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

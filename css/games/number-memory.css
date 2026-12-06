@@ -1,0 +1,93 @@
+/*
+ * number-memory.css — Number Memory: pole wyświetlania ciągu, pola odpowiedzi i klawiatura ekranowa.
+ * Rozmiar cyfr zależy od długości ciągu (--chars = min(długość, 10)); dłuższe ciągi łamią się na 2 wiersze.
+ */
+
+.nm-board {
+  width: min(94vw, 440px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nm-display {
+  min-height: 132px;
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 10px;
+  text-align: center;
+}
+
+.nm-digits {
+  font-family: var(--mono);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  font-size: min(60px, calc(84vw / (var(--chars) * 0.72)));
+  word-break: break-all;
+  max-width: 6.9em;      /* ok. 10 znaków o szerokości 0,6em + odstęp 0,08em — dłuższe ciągi łamią się */
+  margin: 0 auto;
+}
+.nm-single .nm-digits { font-size: 72px; }
+.nm-ok .nm-digits { color: var(--ok); }
+
+/* Pola odpowiedzi */
+.nm-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 100%;
+}
+.nm-slot {
+  --slot: min(40px, calc(82vw / var(--chars) - 5px));
+  width: var(--slot);
+  height: calc(var(--slot) * 1.3);
+  border-radius: 8px;
+  background: var(--surface);
+  border-bottom: 3px solid var(--surface-3);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: calc(var(--slot) * 0.68);
+}
+.nm-slot.filled { border-bottom-color: var(--accent); }
+.nm-slot.current { border-bottom-color: var(--text); background: var(--surface-2); }
+
+/* Porównanie po błędnej odpowiedzi */
+.nm-compare { align-items: stretch; gap: 10px; }
+.nm-compare-row { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.nm-compare-label { font-size: 13px; color: var(--text-muted); }
+.nm-compare-digits {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: min(30px, calc(84vw / (var(--chars) * 0.95)));
+  letter-spacing: 0.06em;
+  word-break: break-all;
+}
+.nm-compare-digits .diff {
+  color: var(--warn);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Klawiatura ekranowa 3 × 4 */
+.nm-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.nm-key {
+  min-height: 56px;
+  font-size: 24px;
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.nm-key-fn { font-family: var(--font); font-size: 16px; }
+.nm-keypad.is-off { opacity: 0.45; }

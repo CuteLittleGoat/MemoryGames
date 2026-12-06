@@ -1,0 +1,54 @@
+/*
+ * chimp-test.css — plansza Chimp Test.
+ * .marker   — znacznik z widoczną liczbą (jasny),
+ * .covered  — znacznik zakryty (jednolity fioletowy kwadrat, bez liczby),
+ * .done     — znacznik już wskazany (znika, zostaje puste miejsce),
+ * .revealed — odsłonięty po pomyłce, .wrong — dotknięty omyłkowo, .expected — ten, który był następny.
+ */
+
+.chimp-cell {
+  aspect-ratio: 1 / 1;
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  touch-action: manipulation;
+  transition: background-color .15s, opacity .2s, transform .1s;
+}
+.chimp-cell.empty { background: rgba(255, 255, 255, 0.035); }
+
+.chimp-cell.marker {
+  background: #f2ecff;
+  color: #2b1f52;
+  cursor: pointer;
+}
+.chimp-label {
+  font-size: 52cqmin;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.chimp-cell.covered { background: #c08bff; }
+.chimp-cell.covered .chimp-label { visibility: hidden; }
+
+.chimp-cell.done {
+  background: rgba(255, 255, 255, 0.035);
+  cursor: default;
+}
+.chimp-cell.done .chimp-label { visibility: hidden; }
+
+.chimp-cell.revealed { background: #e3d6ff; }
+.chimp-cell.wrong { background: var(--danger); color: #3a0d0d; }
+.chimp-cell.expected { outline: 3px dashed var(--ok); outline-offset: 3px; }
+
+.chimp-board.is-locked .chimp-cell { cursor: default; }
+
+.chimp-cell.shake { animation: chimp-shake .35s ease-in-out; }
+@keyframes chimp-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}

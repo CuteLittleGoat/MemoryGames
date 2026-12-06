@@ -1,0 +1,80 @@
+/*
+ * memory.css — plansza gry Memory.
+ * Karta = przycisk z wewnętrznym elementem obracanym w 3D (rewers / awers).
+ * Szerokość planszy liczona tak, by cała siatka cols × rows zmieściła się na ekranie telefonu.
+ */
+
+.memory-board {
+  width: max(220px, min(94vw, 560px, calc((100vh - var(--chrome-h)) * var(--cols) / var(--rows))));
+}
+@supports (height: 100dvh) {
+  .memory-board {
+    width: max(220px, min(94vw, 560px, calc((100dvh - var(--chrome-h)) * var(--cols) / var(--rows))));
+  }
+}
+
+.memory-card {
+  aspect-ratio: 1 / 1;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  perspective: 700px;
+  cursor: pointer;
+  container-type: size;          /* pozwala skalować symbol względem rozmiaru karty (cqmin) */
+  touch-action: manipulation;
+  transition: opacity .35s, transform .35s;
+}
+
+.memory-card-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .32s ease;
+}
+.memory-card.flipped .memory-card-inner,
+.memory-card.found .memory-card-inner {
+  transform: rotateY(180deg);
+}
+
+.memory-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 12%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: grid;
+  place-items: center;
+}
+
+/* Rewers — jednakowy dla wszystkich kart */
+.memory-back {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.16) 0 18%, transparent 19%),
+    repeating-linear-gradient(45deg, #3a4f9a 0 8%, #33468b 8% 16%);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Awers — jasne tło z symbolem */
+.memory-front {
+  transform: rotateY(180deg);
+  background: #f5f2ea;
+  color: #2a3f9e;
+  border: 2px solid transparent;
+}
+
+.memory-emoji { font-size: 58cqmin; line-height: 1; }
+.memory-letter { font-size: 56cqmin; line-height: 1; font-weight: 750; color: #26346f; font-family: var(--font); }
+.memory-front svg { width: 72%; height: 72%; }
+
+/* Odnaleziona para — zielona ramka */
+.memory-card.found .memory-front {
+  border-color: var(--ok);
+  box-shadow: inset 0 0 0 2px rgba(79, 209, 155, 0.45);
+}
+/* Wariant „znikające pary”: miejsce zostaje puste */
+.memory-card.removed { opacity: 0; transform: scale(0.85); pointer-events: none; }
+
+/* Oczekiwanie na ręczne zakrycie — delikatna wskazówka wizualna */
+.memory-board.wait-manual .memory-card:not(.flipped):not(.found) { opacity: 0.75; }
