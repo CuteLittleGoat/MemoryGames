@@ -2,7 +2,8 @@
  * sw.js — service worker: pozwala korzystać z aplikacji bez internetu po pierwszym otwarciu strony.
  *
  * Strategia „najpierw sieć”: przy dostępie do internetu zawsze pobierana jest najnowsza wersja
- * plików (i odświeżana kopia w pamięci podręcznej). Bez internetu pliki są brane z pamięci podręcznej.
+ * plików z serwera (z pominięciem pamięci podręcznej HTTP przeglądarki) i odświeżana kopia
+ * w pamięci podręcznej service workera. Bez internetu pliki są brane z tej kopii.
  * Service worker przechowuje WYŁĄCZNIE pliki aplikacji — żadnych postępów ani ustawień gracza.
  *
  * Przy dodawaniu nowych plików do aplikacji należy dopisać je do listy APP_FILES
@@ -10,7 +11,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'memory-games-v2';
+var CACHE_NAME = 'memory-games-v3';
 
 var APP_FILES = [
   './',
@@ -62,17 +63,32 @@ self.addEventListener('activate', function (event) {
   );
 });
 
+// Kopia odpowiedzi z nagłówkiem „Cache-Control: no-cache”. Bez tego Chrome przy odświeżeniu
+// strony bierze pliki CSS/JS z pamięci karty (max-age=600 z GitHub Pages) i w ogóle nie pyta
+// service workera — po aktualizacji widać by było starą wersję jeszcze przez 10 minut.
+function revalidateEachTime(res) {
+  var headers = new Headers(res.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: headers });
+}
+
 // Pobieranie: najpierw sieć, w razie braku połączenia — kopia z pamięci podręcznej
 self.addEventListener('fetch', function (event) {
   var req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // cache: 'no-cache' — przeglądarka zawsze pyta serwer, czy plik się zmienił (zwykle krótka
+  // odpowiedź 304). Bez tego GitHub Pages (Cache-Control: max-age=600) pozwala przeglądarce
+  // przez 10 minut używać starych plików, więc po aktualizacji widać było poprzednią wersję.
+  // Żądania nawigacji (strona) nie można skopiować z nowymi opcjami — pobieramy je po adresie.
+  var fresh = req.mode === 'navigate'
+    ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : fetch(req, { cache: 'no-cache' });
   event.respondWith(
-    fetch(req).then(function (res) {
-      if (res && res.ok) {
-        var copy = res.clone();
-        caches.open(CACHE_NAME).then(function (cache) { cache.put(req, copy); });
-      }
-      return res;
+    fresh.then(function (res) {
+      if (!res || !res.ok || res.type !== 'basic') return res;
+      var copy = res.clone();
+      caches.open(CACHE_NAME).then(function (cache) { cache.put(req, copy); });
+      return revalidateEachTime(res);
     }).catch(function () {
       return caches.match(req, { ignoreSearch: true }).then(function (hit) {
         return hit || caches.match('./index.html');

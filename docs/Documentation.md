@@ -224,8 +224,20 @@ Obiekt `shell`:
 
 - `sw.js` rejestrowany tylko przy `http(s):` (przy `file://` pomijany).
 - `install`: `cache.addAll(APP_FILES)` + `skipWaiting()`; `activate`: usunięcie innych wersji cache + `clients.claim()`.
-- `fetch` (tylko GET z tego samego originu): **najpierw sieć** (odpowiedź kopiowana do cache), przy braku sieci — `caches.match(req, {ignoreSearch:true})`, a w ostateczności `index.html`.
+- `fetch` (tylko GET z tego samego originu): **najpierw sieć** z `cache: 'no-cache'` (przeglądarka zawsze pyta serwer o zmiany — GitHub Pages wysyła `Cache-Control: max-age=600`, więc bez tego przez 10 minut po wdrożeniu widać by było starą wersję); żądania nawigacji pobierane są po adresie (`fetch(req.url, …)`), bo żądania o trybie `navigate` nie da się skopiować z nowymi opcjami. Odpowiedź jest kopiowana do cache, a stronie zwracana z nagłówkiem `Cache-Control: no-cache` (`revalidateEachTime`) — inaczej Chrome przy odświeżeniu brałby CSS/JS z pamięci karty, w ogóle nie pytając service workera. Przy braku sieci — `caches.match(req, {ignoreSearch:true})`, a w ostateczności `index.html`.
 - **Przy dodaniu pliku do aplikacji** trzeba dopisać go do `APP_FILES` i zwiększyć `CACHE_NAME` (`memory-games-vN`).
+
+### 5.5. Automatyczna aktualizacja
+
+Aplikacja zainstalowana na ekranie głównym nie ma przycisku odświeżania, a dotknięcie jej ikony zwykle przywraca już otwartą stronę. Dlatego `app.js`:
+
+1. przy starcie pobiera „znacznik wersji” — `HEAD index.html` z `cache: 'no-store'`, nagłówek `Last-Modified` (GitHub Pages ustawia go na czas wdrożenia; zapasowo `ETag`);
+2. przy każdym `visibilitychange` → `visible` (powrót do aplikacji) pobiera znacznik ponownie;
+3. gdy znacznik się zmienił (`updateReady`), wywołuje `location.reload()` — od razu, jeśli gracz jest w menu i nie ma otwartego okna, a w trakcie gry dopiero po powrocie do menu (`applyUpdateIfIdle()` w `route()`).
+
+Bez internetu, przy otwarciu z pliku (`file://`) lub gdy serwer nie wysyła nagłówków — sprawdzanie jest pomijane. Przeładowanie zeruje ustawienia z bieżącej sesji (zgodnie z zasadą braku zapisu).
+
+Przejście ze starszej wersji (service worker `memory-games-v2` i wcześniejsze, bez tego mechanizmu) wymaga jednorazowego zamknięcia i ponownego otwarcia aplikacji.
 - `manifest.webmanifest`: `name` i `short_name` „Gry Pamięciowe” (nazwa pod ikoną skrótu na Androidzie), `display: standalone`, `orientation: portrait`, `start_url: ./index.html`, `scope: ./`, kolory `#0f1530` / `#121a33`, ikony 192/512/maskable/SVG.
 
 ---
@@ -329,6 +341,7 @@ Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu 
 - dźwięk: brak `AudioContext` przy wyciszeniu, utworzenie po włączeniu, zamknięcie po ponownym wyciszeniu (konstruktor podmieniany skryptem `addInitScript`);
 - przycisk „Wstecz” (zamyka okno zasad, wraca do menu);
 - Flow Free z prawdziwymi zdarzeniami dotyku (`Input.dispatchTouchEvent` przez CDP; punkty dotyku z jawnym `id: 1`) — rozwiązanie na 4 poziomach, blokadę cudzej trasy i działanie „Cofnij” tuż po szybkim przeciągnięciu (regresja zabezpieczenia z 4.4);
+- automatyczną aktualizację (serwer testowy zmienia `Last-Modified`, powrót do aplikacji symulowany zdarzeniem `visibilitychange`): brak przeładowania bez nowej wersji i w trakcie gry, przeładowanie po powrocie do menu i od razu w menu;
 - ekran 360 × 740: brak poziomego przewijania, widoczność przycisków bez przewijania oraz — w każdej grze — stała wysokość pola komunikatu, mieszczenie się tekstu (krótki 15 px, długi mniejszą czcionką ≥ 11 px) i brak przesunięcia planszy i przycisków przy zmianie komunikatu;
 - brak błędów w konsoli.
 

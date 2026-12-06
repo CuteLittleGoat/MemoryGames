@@ -22,6 +22,8 @@ const SHOTS = path.join(__dirname, 'screenshots');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.md': 'text/markdown' };
 
 /* ---------- Prosty serwer plików statycznych ---------- */
+// Last-Modified = „czas wdrożenia” (jak na GitHub Pages); test zmienia go, symulując nową wersję
+let deployTime = new Date(Date.now() - 3600e3).toUTCString();
 function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
@@ -29,7 +31,7 @@ function startServer() {
       if (p.endsWith('/')) p += 'index.html';
       const file = path.join(ROOT, p);
       if (!file.startsWith(ROOT) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Last-Modified': deployTime });
       fs.createReadStream(file).pipe(res);
     });
     server.listen(0, '127.0.0.1', () => resolve(server));
@@ -331,6 +333,35 @@ async function chooseOption(page, settingLabel, optionLabel) {
       }
     }
     await page.screenshot({ path: path.join(SHOTS, 'flow-free.png') });
+
+    /* ===== Aktualizacja po nowym wdrożeniu ===== */
+    // Powrót do aplikacji (visibilitychange) po wdrożeniu nowej wersji: w menu — przeładowanie
+    // od razu; w trakcie gry — dopiero po powrocie do menu; bez nowej wersji — nic się nie dzieje.
+    let loads = 0;
+    page.on('load', () => { loads++; });
+    const resume = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.goto(base + '#/');
+    await page.reload();
+    await page.waitForSelector('.game-card');
+    await page.waitForTimeout(500);               // zapamiętanie znacznika wersji przy starcie
+    let before = loads;
+    await resume(); await page.waitForTimeout(700);
+    check('aktualizacja: bez nowej wersji brak przeładowania', loads === before);
+    await page.locator('a[href="#/simon"]').tap();
+    await page.waitForSelector('.simon-pad');
+    deployTime = new Date().toUTCString();
+    await resume(); await page.waitForTimeout(700);
+    check('aktualizacja: w trakcie gry brak przeładowania', loads === before && await page.isVisible('.simon-pad'));
+    await page.locator('.back-btn').tap();
+    await page.waitForTimeout(700);
+    await page.waitForSelector('.game-card');
+    check('aktualizacja: po powrocie do menu przeładowanie do nowej wersji', loads > before);
+    before = loads;
+    deployTime = new Date(Date.now() + 5000).toUTCString();
+    await page.waitForTimeout(500);
+    await resume(); await page.waitForTimeout(700);
+    await page.waitForSelector('.game-card');
+    check('aktualizacja: w menu przeładowanie od razu', loads > before);
 
     /* ===== Mały ekran (360 × 740) ===== */
     const small = await browser.newContext({ ...devices['Galaxy S9+'], viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, serviceWorkers: 'block' });

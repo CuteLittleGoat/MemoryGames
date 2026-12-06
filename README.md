@@ -59,6 +59,10 @@ Jeżeli skrót był dodany wcześniej pod starą nazwą, Chrome sam zaktualizuje
 
 Po pierwszym otwarciu strony (z internetem) telefon zapamiętuje pliki aplikacji. Później aplikacja uruchomi się i będzie działać także **bez połączenia z internetem**. Gdy internet jest dostępny, aplikacja sama pobiera najnowszą wersję.
 
+### 1.4. Aktualizacje
+
+Nowa wersja wczytuje się sama: przy uruchomieniu aplikacji, a także po powrocie do niej (np. z ekranu głównego), jeśli w tym czasie pojawiła się aktualizacja. Gdy jesteś w menu, aplikacja od razu się przeładuje. Gdy grasz, aktualizacja poczeka, aż wrócisz do menu — gra nie zostanie przerwana. Po przeładowaniu ustawienia wracają do domyślnych.
+
 ---
 
 ## 2. Menu główne
@@ -400,4 +404,4 @@ Liczy się każda cyfra na swoim miejscu, także **zero na początku** (np. „0
 | Przyciski są poza ekranem. | Przewiń ekran w dół (zdarza się na bardzo niskich ekranach lub przy telefonie obróconym poziomo). Aplikacja jest projektowana do trzymania telefonu pionowo. |
 | Strona się nie otwiera bez internetu. | Otwórz ją raz z internetem — od tej chwili będzie działać także offline. |
 | Pod adresem strony jest błąd 404. | Publikowanie strony nie jest włączone — patrz [1.1](#11-otwarcie-w-przeglądarce). |
-| Strona wygląda „dziwnie” po aktualizacji. | Odśwież stronę: w Chrome dotknij menu (trzy kropki) i ikony odświeżania ⟳, albo zamknij i ponownie otwórz aplikację. (Przeciąganie ekranu w dół celowo nie odświeża strony, żeby nie przerwać gry.) Przy połączeniu z internetem zawsze wczytywana jest najnowsza wersja. |
+| Nie widać najnowszej wersji / strona wygląda „dziwnie” po aktualizacji. | Wróć do menu — aktualizacja wczytuje się sama (patrz [1.4](#14-aktualizacje)). Jeśli to nie pomaga: zamknij aplikację całkowicie (przesuń ją w liście ostatnio używanych aplikacji) i otwórz ponownie, a w przeglądarce — dotknij menu Chrome (trzy kropki) i ikony odświeżania ⟳. (Przeciąganie ekranu w dół celowo nie odświeża strony, żeby nie przerwać gry.) |

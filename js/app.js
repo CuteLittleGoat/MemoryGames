@@ -126,7 +126,40 @@
     } else {
       cameFromMenu = false;
       renderMenu();
+      applyUpdateIfIdle();
     }
+  }
+
+  /* ---------- Aktualizacje ---------- */
+
+  /*
+   * Aplikacja zainstalowana na ekranie głównym nie ma przycisku odświeżania, a dotknięcie jej
+   * ikony zwykle przywraca już otwartą (starą) stronę. Dlatego przy starcie zapamiętujemy
+   * „znacznik wersji” — nagłówek Last-Modified pliku index.html (GitHub Pages ustawia go na czas
+   * wdrożenia) — a przy każdym powrocie do aplikacji sprawdzamy go ponownie. Gdy się zmienił,
+   * strona przeładowuje się sama: od razu, jeśli gracz jest w menu, albo przy powrocie do menu,
+   * żeby nie przerywać gry. Bez internetu lub przy otwarciu z pliku sprawdzanie jest pomijane.
+   */
+  var loadedVersion = null;
+  var updateReady = false;
+
+  function fetchVersion() {
+    return fetch('index.html', { method: 'HEAD', cache: 'no-store' })
+      .then(function (r) { return r.ok ? (r.headers.get('Last-Modified') || r.headers.get('ETag')) : null; })
+      .catch(function () { return null; });
+  }
+
+  function checkForUpdate() {
+    if (!/^https?:$/.test(location.protocol) || updateReady) return;
+    fetchVersion().then(function (v) {
+      if (!v) return;
+      if (loadedVersion === null) { loadedVersion = v; return; }
+      if (v !== loadedVersion) { updateReady = true; applyUpdateIfIdle(); }
+    });
+  }
+
+  function applyUpdateIfIdle() {
+    if (updateReady && !current && !MG.ui.isModalOpen()) location.reload();
   }
 
   /* ---------- Start aplikacji ---------- */
@@ -143,6 +176,11 @@
         navigator.serviceWorker.register('sw.js').catch(function () { /* brak SW nie blokuje gry */ });
       });
     }
+
+    checkForUpdate();
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') checkForUpdate();
+    });
   }
 
   // Dostęp diagnostyczny (np. dla testów automatycznych): bieżąca gra i ponowny start
