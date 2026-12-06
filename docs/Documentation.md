@@ -318,11 +318,13 @@ Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu 
 
 - **Ciąg:** `digits` jako tekst (cyfry 0–9 z powtórzeniami, zero na początku dozwolone).
 - **Czas „Dopasowany”** (`autoTime`): ≤3 → 4 s, ≤5 → 5 s, ≤7 → 6 s, ≤10 → 8 s, ≤14 → 10 s, więcej → 15 s.
-- **Poziomy:** długość 3, 5, 7 (Średni, domyślny), 9, 12, 17. Opcja czasu jest ukryta przy pokazie „cyfra po cyfrze” (1000 ms cyfra + 250 ms przerwy).
-- **Wpisywanie:** własna klawiatura 3 × 4 (`1–9`, `⌫`, `0`, `Wyczyść`) + obsługa klawiatury fizycznej (`keydown`, usuwana w `destroy`). Maks. `length` cyfr; brak automatycznego zatwierdzania.
-- **Sprawdzenie:** niepełna odpowiedź → komunikat o liczbie brakujących cyfr (bez oceny); pełna → porównanie z `expected()` (odwrócony ciąg w trybie „Wstecz”). Błąd → dwa wiersze (oryginał i odpowiedź) z pozycjami różniącymi się w klasie `diff`.
-- **+1 cyfra:** `values.length++`, aktualizacja `--chars` i paska ustawień (zmiana trafia do pamięci sesji).
-- **CSS:** rozmiar cyfr `min(60px, 84vw / (chars · 0,72))`, `--chars = min(długość, 10)`, maks. szerokość 6,9 em (≈10 znaków na wiersz); pola odpowiedzi `min(40px, 82vw/chars − 5px)`.
+- **Poziomy:** długość 3, 5, 7 (Średni, domyślny), 9, 12, 17. Opcja czasu jest ukryta przy pokazie „cyfra po cyfrze” (1000 ms cyfra + 250 ms przerwy; przy grupowaniu po ostatniej cyfrze grupy 700 ms).
+- **Grupowanie** (`values.group`: `0` brak, `2`, `3` — domyślnie, `4`; `normalize` zamienia inne wartości na 3): `layoutOf(len)` dzieli pozycje na wiersze i grupy `[[[od, do], …], …]` — grupy po `g` cyfr od lewej, w wierszu tyle całych grup, ile mieści się w 10,5 „znaku” (cyfra = 1, odstęp między grupami = 0,75): po 2 → 4 grupy (8 cyfr), po 3 → 3 (9), po 4 → 2 (8); bez grupowania — wiersze po 10 cyfr. `grouped(len, cls, item, flat)` buduje z tego elementy `.nm-line` > `.nm-group` (pokaz, wynik poprawny, pola odpowiedzi); `flat` — same grupy bez wierszy, zawijane przez `flex-wrap` (porównanie; bez grupowania porównanie to jeden napis łamany `word-break: break-all`). `setWidthVar()` ustawia na planszy `--chars` (szerokość najdłuższego wiersza w znakach) i `--lines` (liczba wierszy).
+- **Wpisywanie:** własna klawiatura 3 × 4 (`1–9`, `⌫`, `0`, `Wyczyść`) + obsługa klawiatury fizycznej (`keydown`: cyfry, Backspace, Enter, strzałki ←/→ przesuwają kursor; usuwana w `destroy`). Odpowiedź to tablica `answer` (`''` = puste pole) i kursor `pos` (`length` = brak kursora). Cyfra trafia na `pos`, potem kursor przechodzi do `firstEmpty(pos + 1)` (pierwsze puste pole za kursorem, potem od początku). Pola odpowiedzi to przyciski `.nm-slot`: dotknięcie ustawia `pos` na tym polu (ponowne dotknięcie tego samego — powrót do `firstEmpty(0)`); jeśli pole jest wypełnione, kolejna cyfra je zastępuje bez ruszania pozostałych (komunikat „Popraw cyfrę”). `⌫`: wypełnione pole pod kursorem → czyści je; puste → czyści ostatnią wypełnioną pozycję przed kursorem i przenosi tam kursor. Brak automatycznego zatwierdzania.
+- **Sprawdzenie:** niepełna odpowiedź (puste pola, także w środku) → komunikat o liczbie brakujących cyfr (bez oceny); pełna → porównanie z `expected()` (odwrócony ciąg w trybie „Wstecz”). Błąd → dwa wiersze (oryginał i odpowiedź) z pozycjami różniącymi się w klasie `diff`.
+- **+1 cyfra:** `values.length++`, `setWidthVar()` i aktualizacja paska ustawień (zmiana trafia do pamięci sesji).
+- **Instancja (dla testów):** `digits`, `answer` (wpisane cyfry jako tekst), `cursor`, `phase`.
+- **CSS:** rozmiar cyfr `min(60px, 84vw / (chars · 0,72), 88px / lines)` — ostatni składnik mieści wszystkie wiersze we wnętrzu pola o wysokości 132 px (np. 3 wiersze przy 20 cyfrach w grupach), więc przyciski nie wypadają poza ekran; odstęp między grupami 0,5 em. Pola odpowiedzi `min(40px, 82vw/chars − 5px, (102px − (lines − 1)·6px) / (lines · 1,3))`, odstęp w grupie 5 px, między grupami 12 px; `::after` z `inset: -3px` poszerza strefę dotyku na odstępy. Pole z kursorem: `.current` (jaśniejsze tło); wypełnione z kursorem (poprawa): dodatkowo obwódka `--accent`.
 
 ### 6.8. Flow Free (`flow-free.js`)
 
@@ -351,6 +353,7 @@ Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu 
 - każdą grę: poprawne rozwiązanie i pomyłkę (stan gry odczytywany przez `MG.app.current.instance`);
 - dźwięk: brak `AudioContext` przy wyciszeniu, utworzenie po włączeniu, zamknięcie po ponownym wyciszeniu (konstruktor podmieniany skryptem `addInitScript`);
 - przycisk „Wstecz” (zamyka okno zasad, wraca do menu);
+- Number Memory: domyślne grupowanie po 3, podział na grupy po 3, 4 i 2 cyfry przy pokazie, w polach odpowiedzi i w porównaniu, wiersze po 10 cyfr bez grupowania; poprawa pojedynczej cyfry dotknięciem jej pola (pozostałe cyfry bez zmian) i działanie `⌫` na wybranej cyfrze;
 - Flow Free z prawdziwymi zdarzeniami dotyku (`Input.dispatchTouchEvent` przez CDP; punkty dotyku z jawnym `id: 1`) — rozwiązanie na 4 poziomach, blokadę cudzej trasy i działanie „Cofnij” tuż po szybkim przeciągnięciu (regresja zabezpieczenia z 4.4);
 - automatyczną aktualizację (serwer testowy zmienia `Last-Modified`, powrót do aplikacji symulowany zdarzeniem `visibilitychange`): brak przeładowania bez nowej wersji i w trakcie gry, przeładowanie po powrocie do menu i od razu w menu;
 - ekran 360 × 740: brak poziomego przewijania i widoczność przycisków bez przewijania;

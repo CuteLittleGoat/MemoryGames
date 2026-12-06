@@ -1,6 +1,8 @@
 /*
  * number-memory.css — Number Memory: pole wyświetlania ciągu, pola odpowiedzi i klawiatura ekranowa.
- * Rozmiar cyfr zależy od długości ciągu (--chars = min(długość, 10)); dłuższe ciągi łamią się na 2 wiersze.
+ * Ciąg jest dzielony w JS na wiersze (.nm-line, 8–10 cyfr) i grupy (.nm-group, po 2, 3 lub 4 cyfry;
+ * bez grupowania — cały wiersz). Rozmiar cyfr i pól zależy od --chars (szerokość najdłuższego wiersza
+ * w znakach: cyfry + odstępy między grupami) i --lines (liczba wierszy).
  */
 
 .nm-board {
@@ -26,39 +28,58 @@
 .nm-digits {
   font-family: var(--mono);
   font-weight: 700;
-  letter-spacing: 0.08em;
   line-height: 1.15;
-  font-size: min(60px, calc(84vw / (var(--chars) * 0.72)));
-  word-break: break-all;
-  max-width: 6.9em;      /* ok. 10 znaków o szerokości 0,6em + odstęp 0,08em — dłuższe ciągi łamią się */
-  margin: 0 auto;
+  /* ograniczenie szerokością wiersza i liczbą wierszy (mieszczą się we wnętrzu pola o wys. 132 px) */
+  font-size: min(60px, calc(84vw / (var(--chars) * 0.72)), calc(88px / var(--lines)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
+.nm-line {
+  display: flex;
+  justify-content: center;
+  gap: 0 0.5em;          /* odstęp między grupami cyfr */
+  white-space: nowrap;
+}
+.nm-digits .nm-group { letter-spacing: 0.08em; margin-right: -0.08em; }
 .nm-single .nm-digits { font-size: 72px; }
 .nm-ok .nm-digits { color: var(--ok); }
 
-/* Pola odpowiedzi */
+/* Pola odpowiedzi — przyciski; dotknięcie ustawia kursor (poprawa pojedynczej cyfry) */
 .nm-slots {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 5px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   max-width: 100%;
 }
+.nm-slots .nm-line { gap: 0 12px; }
+.nm-slots .nm-group { display: flex; gap: 5px; }
 .nm-slot {
-  --slot: min(40px, calc(82vw / var(--chars) - 5px));
+  --slot: min(40px, calc(82vw / var(--chars) - 5px), calc((102px - (var(--lines) - 1) * 6px) / (var(--lines) * 1.3)));
+  position: relative;
   width: var(--slot);
   height: calc(var(--slot) * 1.3);
+  padding: 0;
+  border: 0;
   border-radius: 8px;
   background: var(--surface);
   border-bottom: 3px solid var(--surface-3);
+  color: var(--text);
   display: grid;
   place-items: center;
   font-family: var(--mono);
   font-weight: 700;
   font-size: calc(var(--slot) * 0.68);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
+/* Strefa dotyku obejmuje też odstępy między polami — nie ma „martwych” miejsc */
+.nm-slot::after { content: ""; position: absolute; inset: -3px -3px; }
 .nm-slot.filled { border-bottom-color: var(--accent); }
 .nm-slot.current { border-bottom-color: var(--text); background: var(--surface-2); }
+/* Cyfra wybrana do poprawy */
+.nm-slot.current.filled { box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* Porównanie po błędnej odpowiedzi */
 .nm-compare { align-items: stretch; gap: 10px; }
@@ -69,8 +90,11 @@
   font-weight: 700;
   font-size: min(30px, calc(84vw / (var(--chars) * 0.95)));
   letter-spacing: 0.06em;
-  word-break: break-all;
+  display: flex;
+  flex-wrap: wrap;        /* całe grupy przechodzą do następnego wiersza */
+  gap: 0 0.5em;
 }
+.nm-compare-digits .nm-group { word-break: break-all; }  /* bez grupowania: łamanie w dowolnym miejscu */
 .nm-compare-digits .diff {
   color: var(--warn);
   text-decoration: underline;

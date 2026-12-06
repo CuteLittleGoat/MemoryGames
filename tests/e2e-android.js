@@ -352,6 +352,73 @@ async function chooseOption(page, settingLabel, optionLabel) {
     check('number memory: błąd → porównanie z oryginałem', (await page.$$('.nm-compare-row')).length === 2);
     await page.screenshot({ path: path.join(SHOTS, 'number-memory.png') });
 
+    // Grupowanie cyfr: domyślnie po 3; po 3 (123 456 789), po 4 (1234 5678 9) i po 2 (12 34 56 78 9) —
+    // przy pokazie, w polach i w porównaniu
+    check('number memory: domyślne grupowanie po 3', /po 3/.test(await page.textContent('.settings-summary')));
+    const groupsOf = (sel) => page.$$eval(sel, (gs) => gs.map((g) => g.textContent));
+    const typeDigits = async (ds) => {
+      for (const d of ds) await page.locator('.nm-key').filter({ hasText: new RegExp('^' + d + '$') }).first().tap();
+    };
+    await chooseLevel(page, 'Trudny');
+    await chooseOption(page, 'Czas pokazu', 'Do dotknięcia');
+    await tapButton(page, 'Start');
+    await page.waitForSelector('.nm-show');
+    digits = await inst(page, 'i.digits');
+    let shown = await groupsOf('.nm-show .nm-group');
+    check('number memory: grupowanie po 3 przy pokazie', JSON.stringify(shown) === JSON.stringify([digits.slice(0, 3), digits.slice(3, 6), digits.slice(6)]), JSON.stringify(shown));
+    await page.screenshot({ path: path.join(SHOTS, 'number-memory-group3.png') });
+    await tapButton(page, 'Ukryj ciąg');
+    check('number memory: pola odpowiedzi w grupach po 3', (await page.$$eval('.nm-slots .nm-group', (gs) => gs.map((g) => g.children.length).join())) === '3,3,3');
+
+    // Poprawa pojedynczej cyfry: błędna cyfra na pozycji 4 → dotknięcie jej pola i wpisanie właściwej
+    const wrong4 = String((+digits[3] + 1) % 10);
+    await typeDigits(digits.slice(0, 3) + wrong4 + digits.slice(4));
+    await page.locator('.nm-slot').nth(3).tap();
+    check('number memory: dotknięcie wpisanej cyfry → tryb poprawy', (await inst(page, 'i.cursor')) === 3 && /Popraw cyfrę/.test(await statusText(page)));
+    await page.screenshot({ path: path.join(SHOTS, 'number-memory-correct.png') });
+    await typeDigits(digits[3]);
+    check('number memory: poprawiona jedna cyfra, kolejne bez zmian', (await inst(page, 'i.answer')) === digits, await inst(page, 'i.answer'));
+    // ⌫ na wybranej cyfrze usuwa tylko ją; wpisanie jej z powrotem uzupełnia odpowiedź
+    await page.locator('.nm-slot').nth(1).tap();
+    await page.locator('.nm-key-fn', { hasText: '⌫' }).tap();
+    const afterBack = await inst(page, 'i.answer');
+    check('number memory: ⌫ usuwa tylko wybraną cyfrę', afterBack === digits[0] + digits.slice(2) && (await inst(page, 'i.cursor')) === 1, afterBack);
+    await typeDigits(digits[1]);
+    await tapButton(page, 'Sprawdź');
+    check('number memory: po poprawkach — poprawny ciąg', (await statusTone(page)) === 'ok');
+
+    await chooseOption(page, 'Grupowanie cyfr', 'Po 4 cyfry');
+    await tapButton(page, 'Start');
+    await page.waitForSelector('.nm-show');
+    digits = await inst(page, 'i.digits');
+    shown = await groupsOf('.nm-show .nm-group');
+    check('number memory: grupowanie po 4 przy pokazie (1234 5678 9)', JSON.stringify(shown) === JSON.stringify([digits.slice(0, 4), digits.slice(4, 8), digits.slice(8)])
+      && (await page.$$('.nm-show .nm-line')).length === 2, JSON.stringify(shown));
+    await tapButton(page, 'Ukryj ciąg');
+    await typeDigits(digits.split('').map((d) => String((+d + 1) % 10)).join(''));
+    await tapButton(page, 'Sprawdź');
+    check('number memory: porównanie w grupach po 4', (await page.$$eval('.nm-compare-row:first-child .nm-group', (gs) => gs.map((g) => g.textContent).join(' '))) === digits.slice(0, 4) + ' ' + digits.slice(4, 8) + ' ' + digits.slice(8));
+    await page.screenshot({ path: path.join(SHOTS, 'number-memory-group4.png') });
+    await chooseOption(page, 'Grupowanie cyfr', 'Po 2 cyfry');
+    await tapButton(page, 'Start');
+    await page.waitForSelector('.nm-show');
+    digits = await inst(page, 'i.digits');
+    shown = await groupsOf('.nm-show .nm-group');
+    const pairsOf = [0, 2, 4, 6, 8].map((k) => digits.slice(k, k + 2));
+    check('number memory: grupowanie po 2 przy pokazie (12 34 56 78 9)', JSON.stringify(shown) === JSON.stringify(pairsOf)
+      && (await page.$$('.nm-show .nm-line')).length === 2, JSON.stringify(shown));
+    await page.screenshot({ path: path.join(SHOTS, 'number-memory-group2.png') });
+    await tapButton(page, 'Ukryj ciąg');
+    check('number memory: pola odpowiedzi w grupach po 2', (await page.$$eval('.nm-slots .nm-group', (gs) => gs.map((g) => g.children.length).join())) === '2,2,2,2,1');
+    await chooseLevel(page, 'Zaawansowany');
+    await chooseOption(page, 'Grupowanie cyfr', 'Brak');
+    await tapButton(page, 'Start');
+    await page.waitForSelector('.nm-show');
+    digits = await inst(page, 'i.digits');
+    shown = await groupsOf('.nm-show .nm-line');
+    check('number memory: bez grupowania — wiersze po 10 cyfr', JSON.stringify(shown) === JSON.stringify([digits.slice(0, 10), digits.slice(10)])
+      && /bez grupowania/.test(await page.textContent('.settings-summary')), JSON.stringify(shown));
+
     /* ===== Flow Free ===== */
     for (const lvl of ['Wprowadzający', 'Łatwy', 'Trudny', 'Bardzo trudny']) {
       await openGame(page, base, 'flow-free');

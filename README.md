@@ -342,23 +342,25 @@ Kształtem, kierunkiem (strzałki), wypełnieniem (pełny / pusty w środku), ko
 
 ### Jak grać
 
-1. Dotknij **Start**. Po „Przygotuj się” pojawi się ciąg dużymi cyframi (dłuższe ciągi w dwóch wierszach).
-2. Po czasie pokazu ciąg znika. Pojawiają się pola na odpowiedź — po jednym na każdą cyfrę.
-3. Wpisuj cyfry na klawiaturze pod spodem, od lewej do prawej. **⌫** usuwa ostatnią cyfrę, **Wyczyść** usuwa wszystko.
-4. Dotknij **Sprawdź**. Jeśli brakuje cyfr, gra tylko o tym poinformuje (np. „Brakuje 2 cyfr”) — możesz uzupełnić.
+1. Dotknij **Start**. Po „Przygotuj się” pojawi się ciąg dużymi cyframi, domyślnie podzielony odstępami na grupy po 3 cyfry (np. „583 127 4”; dłuższe ciągi w kilku wierszach).
+2. Po czasie pokazu ciąg znika. Pojawiają się pola na odpowiedź — po jednym na każdą cyfrę, w takich samych grupach.
+3. Wpisuj cyfry na klawiaturze pod spodem, od lewej do prawej. Pole, w które trafi następna cyfra, jest podświetlone.
+4. **Poprawianie:** dotknij pola z cyfrą, którą chcesz zmienić (dostaje niebieską obwódkę, komunikat „Popraw cyfrę”), i wpisz nową — pozostałe cyfry zostają. Potem wpisywanie wraca do pierwszego pustego pola. Ponowne dotknięcie tego samego pola rezygnuje z poprawki. **⌫** usuwa cyfrę w wybranym polu (a gdy pole jest puste — ostatnią wpisaną cyfrę przed nim), **Wyczyść** usuwa wszystko.
+5. Dotknij **Sprawdź**. Jeśli brakuje cyfr, gra tylko o tym poinformuje (np. „Brakuje 2 cyfr”) — możesz uzupełnić.
 
 Liczy się każda cyfra na swoim miejscu, także **zero na początku** (np. „041830”). Cyfry mogą się powtarzać.
 
 ### Po sprawdzeniu
 
 - **Poprawnie:** **Dłuższy ciąg (+1)** — następny ciąg będzie o jedną cyfrę dłuższy; **Nowy ciąg** — ta sama długość.
-- **Niepoprawnie:** widać **Oryginał** i **Twoją odpowiedź** jedna pod drugą; cyfry różniące się są pomarańczowe i podkreślone. Wybierz **Pokaż ten sam ponownie** albo **Nowy ciąg**.
+- **Niepoprawnie:** widać **Oryginał** i **Twoją odpowiedź** jedna pod drugą (w tych samych grupach); cyfry różniące się są pomarańczowe i podkreślone. Wybierz **Pokaż ten sam ponownie** albo **Nowy ciąg**.
 
 ### Ustawienia
 
 - **Długość ciągu:** 3 do 20 cyfr.
 - **Czas pokazu:** **Dopasowany** (dłuższy ciąg = dłuższy pokaz, np. 5 cyfr = 5 s), stały od 2 do 15 s albo **Do dotknięcia** (ciąg znika po dotknięciu **Ukryj ciąg**).
-- **Sposób pokazu:** cały ciąg naraz albo **Cyfra po cyfrze** (każda cyfra przez 1 s).
+- **Sposób pokazu:** cały ciąg naraz albo **Cyfra po cyfrze** (każda cyfra przez 1 s; przy grupowaniu po każdej grupie jest dłuższa przerwa).
+- **Grupowanie cyfr:** **Brak** (1234567890), **Po 2 cyfry** (12 34 56 78), **Po 3 cyfry** (123 456 789 — domyślnie) albo **Po 4 cyfry** (1234 5678 90). Grupy liczone są od lewej, więc ostatnia może być krótsza. Odstępy to tylko pomoc przy czytaniu — wpisujesz same cyfry.
 - **Odtwarzanie:** zwykłe albo **Wstecz** — wpisujesz od ostatniej cyfry do pierwszej (np. z 583127 wpisujesz 721385).
 
 ---
