@@ -222,6 +222,16 @@ async function chooseOption(page, settingLabel, optionLabel) {
     check('memory: wszystkie pary → ukończone', /ukończone/.test(await statusText(page)));
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(SHOTS, 'memory.png') });
+    // Bardzo szybkie ponowne dotknięcie tej samej pary (zanim pojawi się zielona ramka, < 250 ms)
+    // nie może zaliczyć jej drugi raz
+    await tapButton(page, 'Nowa plansza');
+    const race = await page.evaluate(() => {
+      const L = MG.app.current.instance.layout, c = document.querySelectorAll('.memory-card');
+      const j = L.findIndex((p, k) => k !== 0 && p === L[0]);
+      for (let n = 0; n < 3; n++) { c[0].click(); c[j].click(); }
+      return { found: MG.app.current.instance.found, done: /ukończone/.test(document.querySelector('.status').textContent) };
+    });
+    check('memory: szybkie ponowne dotknięcie pary nie zalicza jej drugi raz', race.found === 1 && !race.done, JSON.stringify(race));
     await chooseLevel(page, 'Bardzo trudny');
     check('memory: 6 × 8 = 48 kart', (await page.$$('.memory-card')).length === 48);
     // Wąskie karty: uproszczony awers (duża wartość i symbol) zamiast pełnego

@@ -269,7 +269,9 @@
         board.appendChild(card);
         return card;
       });
-      state = { first: null, second: null, lock: false, waitManual: false, found: 0, previewing: false };
+      // matched[i] — karta należy do odnalezionej pary. To stan logiczny, ustawiany natychmiast;
+      // klasa CSS „found” jest tylko efektem wizualnym (dodawana z opóźnieniem po animacji odwrócenia).
+      state = { first: null, second: null, lock: false, waitManual: false, found: 0, matched: [], previewing: false };
       startRound();
     }
 
@@ -316,7 +318,7 @@
       // Tryb ręcznego zakrywania: dotknięcie dowolnej karty zakrywa nietrafioną parę (bez odkrywania nowej)
       if (state.waitManual) { coverPair(); return; }
       if (state.lock) return;
-      if (cards[i].classList.contains('found')) return;
+      if (state.matched[i]) return;  // karta z odnalezionej pary — także zanim pojawi się zielona ramka
       if (state.first === i) return; // ta sama karta dwa razy nie tworzy pary
 
       setFlipped(i, true);
@@ -332,11 +334,15 @@
         // Para odnaleziona
         var f = state.first, s = state.second;
         state.first = state.second = null;
+        state.matched[f] = state.matched[s] = true;
         state.found++;
+        [f, s].forEach(function (k) {
+          cards[k].setAttribute('aria-label', 'Karta ' + (k + 1) + ', odnaleziona para' + faceName(k));
+        });
+        // Wizualnie: zielona ramka (lub zniknięcie) dopiero po zakończeniu animacji odwrócenia
         timers.after(250, function () {
           [f, s].forEach(function (k) {
             cards[k].classList.add('found');
-            cards[k].setAttribute('aria-label', 'Karta ' + (k + 1) + ', odnaleziona para' + faceName(k));
             if (v.found === 'remove') cards[k].classList.add('removed');
           });
         });
@@ -373,7 +379,8 @@
     build();
 
     return {
-      get layout() { return layout.map(function (c) { return c.pair; }); }
+      get layout() { return layout.map(function (c) { return c.pair; }); },
+      get found() { return state.found; }
     };
   }
 
