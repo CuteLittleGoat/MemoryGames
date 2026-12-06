@@ -81,7 +81,7 @@
         return {
           common: filled(MG.shapes.inner(pair[0]), color),
           odd: filled(MG.shapes.inner(pair[1]), color),
-          explain: 'Ten element ma inny kształt (' + MG.shapes.plName(pair[1]) + ') niż pozostałe (' + MG.shapes.plName(pair[0]) + ').',
+          explain: 'Inny kształt (' + MG.shapes.plName(pair[1]) + ') niż pozostałe (' + MG.shapes.plName(pair[0]) + ').',
           hint: 'Zwróć uwagę na kształt.'
         };
       }
@@ -95,7 +95,7 @@
         return {
           common: filled(rotated(ARROW, base), color),
           odd: filled(rotated(ARROW, base + delta), color),
-          explain: 'Ta strzałka wskazuje inny kierunek niż pozostałe.',
+          explain: 'Ta strzałka wskazuje inny kierunek.',
           hint: 'Zwróć uwagę na kierunek strzałek.'
         };
       }
@@ -112,7 +112,7 @@
         return {
           common: hollowMajority ? hollow : solid,
           odd: hollowMajority ? solid : hollow,
-          explain: hollowMajority ? 'Ten element jest wypełniony, a pozostałe są puste w środku.' : 'Ten element jest pusty w środku, a pozostałe są wypełnione.',
+          explain: hollowMajority ? 'Ten element jest wypełniony, pozostałe są puste.' : 'Ten element jest pusty, pozostałe są wypełnione.',
           hint: 'Zwróć uwagę na wypełnienie.'
         };
       }
@@ -128,12 +128,12 @@
           var lighter = Math.random() < 0.5;
           a = 'hsl(' + h + ' 70% 58%)';
           b = 'hsl(' + h + ' 70% ' + (lighter ? 73 : 44) + '%)';
-          explain = 'Ten element ma nieco ' + (lighter ? 'jaśniejszy' : 'ciemniejszy') + ' odcień niż pozostałe.';
+          explain = 'Ten element ma ' + (lighter ? 'jaśniejszy' : 'ciemniejszy') + ' odcień.';
         } else {
           var pairs = [['#4f8cff', '#ff9f43'], ['#a66bff', '#f6d365'], ['#2fc9b4', '#ff6fae'], ['#ff9f43', '#4f8cff'], ['#f6d365', '#a66bff']];
           var p = U.pick(pairs);
           a = p[0]; b = p[1];
-          explain = 'Ten element ma inny kolor niż pozostałe.';
+          explain = 'Ten element ma inny kolor.';
         }
         return { common: filled(inner, a), odd: filled(inner, b), explain: explain, hint: 'Zwróć uwagę na kolor.' };
       }
@@ -177,7 +177,7 @@
           common: filled(rotated(shape, base), color),
           odd: filled(rotated(mirrored(shape), base), color),
           explain: 'Ten element jest lustrzanym odbiciem pozostałych.',
-          hint: 'Porównaj, w którą stronę zwrócone są kształty (odbicie lustrzane).'
+          hint: 'Szukaj odbicia lustrzanego.'
         };
       }
     },
@@ -190,8 +190,8 @@
         return {
           common: filled(rotated(shape, base), color),
           odd: filled(rotated(shape, base + U.pick([90, -90])), color),
-          explain: 'Ten element jest obrócony o 90° względem pozostałych.',
-          hint: 'Zwróć uwagę na ułożenie — jeden element jest obrócony.'
+          explain: 'Ten element jest obrócony o 90°.',
+          hint: 'Jeden element jest obrócony.'
         };
       }
     },
@@ -206,7 +206,7 @@
         return {
           common: withMajority ? ring + tick : ring,
           odd: withMajority ? ring : ring + tick,
-          explain: withMajority ? 'W tym elemencie brakuje kreski, którą mają pozostałe.' : 'Ten element ma dodatkową kreskę, której brakuje pozostałym.',
+          explain: withMajority ? 'Temu elementowi brakuje kreski.' : 'Ten element ma dodatkową kreskę.',
           hint: 'Przyjrzyj się drobnym detalom wewnątrz figur.'
         };
       }
@@ -219,7 +219,7 @@
         return {
           common: glyph(pair[0], color),
           odd: glyph(pair[1], color),
-          explain: 'To jest znak „' + pair[1] + '”, a pozostałe to „' + pair[0] + '”.',
+          explain: 'To znak „' + pair[1] + '”, pozostałe to „' + pair[0] + '”.',
           hint: 'Porównaj dokładnie kształt znaków.'
         };
       }
@@ -233,8 +233,8 @@
         return {
           common: gapRing(base, color),
           odd: gapRing(base + delta, color),
-          explain: 'Przerwa w tym pierścieniu jest z innej strony niż w pozostałych.',
-          hint: 'Zwróć uwagę, gdzie jest przerwa w pierścieniu.'
+          explain: 'Przerwa w pierścieniu jest z innej strony.',
+          hint: 'Zwróć uwagę na położenie przerwy.'
         };
       }
     }
@@ -327,7 +327,7 @@
           board.appendChild(c);
         })(i);
       }
-      shell.setStatus('Znajdź element, który różni się od pozostałych.', 'go');
+      shell.setStatus('Wskaż odmienny element', 'Wszystkie pozostałe są jednakowe.', 'go');
       renderActions();
     }
 
@@ -339,14 +339,14 @@
         c.classList.add('found');
         board.classList.add('is-solved');
         MG.audio.success();
-        shell.setStatus('Poprawnie! ' + round.explain, 'ok');
+        shell.setStatus('Poprawnie', round.explain, 'ok');
         renderActions();
       } else {
         MG.audio.error();
         c.classList.remove('shake');
         void c.offsetWidth;
         c.classList.add('shake');
-        shell.setStatus('To nie ten element — szukaj dalej.', 'warn');
+        shell.setStatus('To nie ten element', 'Szukaj dalej.', 'warn');
       }
     }
 
@@ -355,7 +355,7 @@
       solved = true;
       cells[round.oddIdx].classList.add('revealed');
       board.classList.add('is-solved');
-      shell.setStatus('Rozwiązanie: ' + round.explain, 'info');
+      shell.setStatus('Rozwiązanie', round.explain, 'info');
       renderActions();
     }
 
@@ -364,7 +364,7 @@
         shell.setActions([{ label: 'Następna plansza', primary: true, onClick: function () { board.classList.remove('is-solved'); newRound(); } }]);
       } else {
         shell.setActions([
-          { label: 'Podpowiedź', onClick: function () { shell.setStatus('Podpowiedź: ' + round.hint, 'info'); } },
+          { label: 'Podpowiedź', onClick: function () { shell.setStatus('Podpowiedź', round.hint, 'info'); } },
           { label: 'Pokaż rozwiązanie', onClick: reveal }
         ]);
       }

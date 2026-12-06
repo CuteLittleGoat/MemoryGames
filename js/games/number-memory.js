@@ -142,10 +142,10 @@
       setKeypad(false);
       renderActions();
       showText('', 'nm-blank');
-      shell.setStatus('Przygotuj się… (' + lenText(v.length) + ')', 'info');
+      shell.setStatus('Przygotuj się', 'Za chwilę zobaczysz ciąg: ' + lenText(v.length) + '.', 'info');
       await timers.sleep(900);
       if (v.present === 'seq') {
-        shell.setStatus('Zapamiętuj kolejne cyfry…', 'info');
+        shell.setStatus('Zapamiętaj cyfry', 'Pojawiają się po kolei.', 'info');
         for (var i = 0; i < digits.length; i++) {
           showText(digits[i], 'nm-single');
           await timers.sleep(1000);
@@ -157,11 +157,11 @@
       }
       showText(digits, 'nm-show');
       if (v.time === 'manual') {
-        shell.setStatus('Zapamiętaj ciąg. Gdy będziesz gotowy, dotknij „Ukryj ciąg”.', 'info');
+        shell.setStatus('Zapamiętaj ciąg', 'Gdy będziesz gotowy, dotknij „Ukryj ciąg”.', 'info');
         renderActions('manual');
         return;
       }
-      shell.setStatus('Zapamiętaj ciąg…', 'info');
+      shell.setStatus('Zapamiętaj ciąg', 'Ciąg zniknie za chwilę.', 'info');
       await timers.sleep(v.time === 'auto' ? autoTime(v.length) : v.time);
       startInput();
     }
@@ -176,8 +176,8 @@
     }
 
     function inputStatus() {
-      shell.setStatus(v.direction === 'backward'
-        ? 'Wpisz ciąg od końca — od ostatniej cyfry do pierwszej (' + lenText(v.length) + ').'
+      shell.setStatus('Twoja kolej', v.direction === 'backward'
+        ? 'Wpisz ciąg od końca: od ostatniej cyfry do pierwszej.'
         : 'Wpisz zapamiętany ciąg (' + lenText(v.length) + ').', 'go');
     }
 
@@ -195,7 +195,7 @@
       if (phase !== 'input') return;
       var missing = v.length - typed.length;
       if (missing > 0) {
-        shell.setStatus('Brakuje jeszcze ' + lenText(missing) + '. Uzupełnij odpowiedź i dotknij „Sprawdź”.', 'info');
+        shell.setStatus('Brakuje ' + U.countLabel(missing, 'cyfry', 'cyfr', 'cyfr'), 'Uzupełnij odpowiedź i dotknij „Sprawdź”.', 'info');
         return;
       }
       phase = 'result';
@@ -204,12 +204,12 @@
       if (typed === exp) {
         MG.audio.success();
         showText(exp, 'nm-show nm-ok');
-        shell.setStatus('Poprawnie! Ciąg odtworzony bezbłędnie.', 'ok');
+        shell.setStatus('Poprawnie', 'Ciąg odtworzony bezbłędnie.', 'ok');
         renderActions('ok');
       } else {
         MG.audio.error();
         showComparison(exp);
-        shell.setStatus('Ciąg się nie zgadza. Porównaj swoją odpowiedź z oryginałem.', 'warn');
+        shell.setStatus('Spróbuj ponownie', 'Porównaj swoją odpowiedź z oryginałem.', 'warn');
         renderActions('fail');
       }
     }
@@ -272,7 +272,7 @@
     newDigits();
     setKeypad(false);
     showText('', 'nm-blank');
-    shell.setStatus('Dotknij „Start”, aby zobaczyć ciąg (' + lenText(v.length) + ').', 'info');
+    shell.setStatus('Nowy ciąg', 'Dotknij „Start”, aby go zobaczyć.', 'info');
     renderActions();
 
     return {

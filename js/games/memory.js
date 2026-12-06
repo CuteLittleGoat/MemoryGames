@@ -279,16 +279,16 @@
       if (v.preview > 0) {
         state.previewing = true;
         cards.forEach(function (c) { c.classList.add('flipped'); });
-        shell.setStatus('Zapamiętaj ułożenie kart…', 'info');
+        shell.setStatus('Zapamiętaj ułożenie', 'Za chwilę karty się zakryją.', 'info');
         renderActions();
         await timers.sleep(v.preview);
         cards.forEach(function (c) { c.classList.remove('flipped'); });
         state.previewing = false;
       }
-      shell.setStatus({
-        cards: 'Odkrywaj po dwie karty i szukaj par identycznych kart (ta sama wartość i kolor).',
-        letters: 'Odkrywaj po dwie karty. Para to wielka i mała ta sama litera (np. A i a).',
-        similar: 'Odkrywaj po dwie karty i szukaj par takich samych symboli.'
+      shell.setStatus('Znajdź pary', {
+        cards: 'Para to dwie identyczne karty.',
+        letters: 'Para to ta sama litera: wielka i mała, np. A i a.',
+        similar: 'Para to dwa identyczne symbole.'
       }[v.symbols], 'go');
       renderActions();
     }
@@ -310,7 +310,7 @@
       state.lock = false;
       state.waitManual = false;
       board.classList.remove('wait-manual');
-      shell.setStatus('Odkryj kolejną parę kart.', 'go');
+      shell.setStatus('Szukaj dalej', 'Odkryj kolejne dwie karty.', 'go');
     }
 
     function onCard(i) {
@@ -348,11 +348,11 @@
         });
         if (state.found === pairCount) {
           MG.audio.success();
-          shell.setStatus('Wszystkie pary odnalezione. Zadanie ukończone!', 'ok');
+          shell.setStatus('Zadanie ukończone', 'Wszystkie pary odnalezione.', 'ok');
           renderActions(true);
         } else {
           MG.audio.success();
-          shell.setStatus('Para! Szukaj dalej.', 'ok');
+          shell.setStatus('To jest para', 'Odnaleziono ' + state.found + ' z ' + pairCount + ' par.', 'ok');
         }
       } else {
         // Różne karty — chwila na zapamiętanie, potem zakrycie
@@ -360,9 +360,9 @@
         if (v.hide === 'manual') {
           state.waitManual = true;
           board.classList.add('wait-manual');
-          shell.setStatus('To nie para. Zapamiętaj te karty i dotknij planszy, aby je zakryć.', 'info');
+          shell.setStatus('To nie para', 'Zapamiętaj karty i dotknij planszy, aby je zakryć.', 'info');
         } else {
-          shell.setStatus('To nie para — zapamiętaj, gdzie leżą te karty.', 'info');
+          shell.setStatus('To nie para', 'Zapamiętaj, gdzie leżą te karty.', 'info');
           timers.after(v.hide, coverPair);
         }
       }

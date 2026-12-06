@@ -382,8 +382,12 @@
     var settingsBtn = el('button', { class: 'settings-btn', type: 'button', onclick: handlers.onOpenSettings },
       icon('tune'), summary, el('span', { class: 'settings-change', text: 'Zmień' }));
 
-    var statusText = el('span', { class: 'status-text' });
-    var status = el('div', { class: 'status is-empty', role: 'status', 'aria-live': 'polite' }, statusText);
+    // Komunikat: nagłówek + podtytuł. Ukryta kropka między nimi daje pauzę w czytniku ekranu.
+    var statusTitle = el('span', { class: 'status-title' });
+    var statusPause = el('span', { class: 'visually-hidden' });
+    var statusDetail = el('span', { class: 'status-detail' });
+    var status = el('div', { class: 'status is-empty', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' },
+      statusTitle, statusPause, statusDetail);
     var board = el('div', { class: 'board' });
     var boardWrap = el('div', { class: 'board-wrap' }, board);
     var actions = el('div', { class: 'actions' });
@@ -397,35 +401,6 @@
     );
 
     installTapFallback(root);
-
-    /*
-     * Dopasowanie komunikatu do pola o stałej wysokości: zaczynamy od czcionki z CSS (15px)
-     * i zmniejszamy co 0,5px, aż tekst się zmieści (najmniej STATUS_MIN_FONT).
-     * Ponownie przy zmianie szerokości pola (obrót telefonu, zmiana okna).
-     */
-    var STATUS_MIN_FONT = 11;
-    function fitStatus() {
-      statusText.style.fontSize = '';
-      if (!status.isConnected || !statusText.textContent) return;
-      var cs = getComputedStyle(status);
-      var room = status.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-      if (room <= 0) return;   // pole jeszcze niewidoczne — dopasuje je ResizeObserver
-      var size = parseFloat(cs.fontSize);
-      while (statusText.offsetHeight > room && size > STATUS_MIN_FONT) {
-        size = Math.max(STATUS_MIN_FONT, size - 0.5);
-        statusText.style.fontSize = size + 'px';
-      }
-    }
-    var statusObserver = null;
-    var lastStatusWidth = 0;
-    if (typeof ResizeObserver === 'function') {
-      statusObserver = new ResizeObserver(function () {
-        if (status.clientWidth === lastStatusWidth) return;
-        lastStatusWidth = status.clientWidth;
-        fitStatus();
-      });
-      statusObserver.observe(status);
-    }
 
     function showHelp() {
       openModal({
@@ -443,12 +418,19 @@
       timers: MG.utils.createTimers(),
       values: null,
 
-      // Komunikat opisowy; tone: 'info' | 'go' (twoja kolej) | 'ok' (poprawnie) | 'warn' (spróbuj ponownie)
-      setStatus: function (text, tone) {
-        statusText.textContent = text;
-        status.classList.toggle('is-empty', !text);
+      /*
+       * Komunikat opisowy (jeden wspólny mechanizm dla wszystkich gier):
+       *   title  — nagłówek: krótko o stanie gry (np. „Twoja kolej”); mieści się w 1 wierszu,
+       *   detail — podtytuł (opcjonalny): co zrobić, dynamiczne wartości; najwyżej 2 wiersze,
+       *   tone   — 'info' | 'go' (twoja kolej) | 'ok' (poprawnie) | 'warn' (spróbuj ponownie).
+       * Wywołanie bez argumentów czyści komunikat (pole zostaje, ale jest niewidoczne).
+       */
+      setStatus: function (title, detail, tone) {
+        statusTitle.textContent = title || '';
+        statusDetail.textContent = detail || '';
+        statusPause.textContent = title && detail ? '. ' : '';
+        status.classList.toggle('is-empty', !title && !detail);
         status.dataset.tone = tone || 'info';
-        fitStatus();
       },
 
       // Przyciski pod planszą; zwraca obiekt {id: element} do późniejszego włączania/wyłączania
@@ -475,7 +457,7 @@
         board.className = 'board';
         board.removeAttribute('style');
         actions.innerHTML = '';
-        shell.setStatus('');
+        shell.setStatus();
       },
 
       // Opis bieżących ustawień na przycisku „Zmień”
@@ -490,7 +472,6 @@
       dispose: function () {
         shell.timers.cancelAll();
         mute.dispose();
-        if (statusObserver) statusObserver.disconnect();
       }
     };
     return shell;

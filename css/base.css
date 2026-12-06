@@ -32,7 +32,7 @@
    * po pasku górnym, komunikacie i przyciskach. Dolna granica 250px — na bardzo niskich
    * ekranach (telefon poziomo) strona po prostu się przewija.
    */
-  --chrome-h: 282px;
+  --chrome-h: 296px;
   --board-size: max(250px, min(94vw, calc(100vh - var(--chrome-h)), 560px));
 }
 @supports (height: 100dvh) {
@@ -249,30 +249,56 @@ a { color: var(--accent); }
 
 /* Komunikat opisowy (bez punktów) — kolor zależy od rodzaju informacji */
 /*
- * Pole ma STAŁĄ wysokość (2 wiersze przy czcionce 15px), żeby zmiana komunikatu nie przesuwała
- * planszy ani przycisków. Tekst, który się nie mieści, dostaje mniejszą czcionkę (do 11px,
- * czyli do 3 wierszy) — dopasowanie robi fitStatus() w js/core/ui.js.
+ * Komunikat = nagłówek (stan gry, 17px, pogrubiony, 1 wiersz) + opcjonalny podtytuł
+ * (co zrobić, 14.5px, najwyżej 2 wiersze). Pole ma STAŁĄ wysokość, więc zmiana komunikatu
+ * nie przesuwa planszy ani przycisków; treść jest wyśrodkowana w pionie i poziomie
+ * (sam nagłówek — na środku pola). Czcionka się nie zmniejsza: teksty komunikatów są tak
+ * zredagowane, żeby zmieściły się także na ekranie 320px (sprawdza to test automatyczny).
  */
 .status {
   flex: none;
   margin: 10px 12px 0;
-  height: 60px;
-  padding: 6px 14px;
+  height: 74px;
+  padding: 6px 12px;
   border-radius: 12px;
   background: var(--surface);
   color: var(--text);
-  font-size: 15px;
-  line-height: 1.35;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   text-align: center;
   overflow: hidden;
   border: 1px solid transparent;
   transition: background-color .2s, border-color .2s;
 }
-.status-text { display: block; max-width: 100%; overflow-wrap: anywhere; }
+.status-title {
+  display: block;
+  max-width: 100%;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.status-detail {
+  display: block;
+  max-width: 100%;
+  font-size: 14.5px;
+  line-height: 1.25;
+  color: #d2d8ef;
+  text-wrap: balance;
+}
+.status-detail:empty { display: none; }
 .status.is-empty { visibility: hidden; }
+/* Tekst tylko dla czytników ekranu (np. pauza między nagłówkiem a podtytułem) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 .status[data-tone="go"] { border-color: rgba(124, 156, 255, 0.55); background: rgba(124, 156, 255, 0.12); }
 .status[data-tone="ok"] { border-color: rgba(79, 209, 155, 0.6); background: rgba(79, 209, 155, 0.13); }
 .status[data-tone="warn"] { border-color: rgba(245, 184, 91, 0.6); background: rgba(245, 184, 91, 0.12); }

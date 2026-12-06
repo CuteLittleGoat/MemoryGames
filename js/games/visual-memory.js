@@ -109,15 +109,15 @@
       clearMarks();
       board.classList.add('is-locked');
       renderActions();
-      shell.setStatus('Przygotuj się… Wzór będzie miał ' + countText(v.count) + '.', 'info');
+      shell.setStatus('Przygotuj się', 'Za chwilę zobaczysz wzór: ' + countText(v.count) + '.', 'info');
       await timers.sleep(900);
       pattern.forEach(function (k) { cells[k].classList.add('shown'); });
       if (v.time === 'manual') {
-        shell.setStatus('Zapamiętaj wzór (' + countText(v.count) + '). Gdy będziesz gotowy, dotknij „Ukryj wzór”.', 'info');
+        shell.setStatus('Zapamiętaj wzór', 'Gdy będziesz gotowy, dotknij „Ukryj wzór”.', 'info');
         renderActions('manual');
         return;
       }
-      shell.setStatus('Zapamiętaj wzór (' + countText(v.count) + ')…', 'info');
+      shell.setStatus('Zapamiętaj wzór', 'Podświetlone pola: ' + v.count + '.', 'info');
       await timers.sleep(v.time);
       hidePattern();
     }
@@ -130,12 +130,14 @@
       renderActions();
     }
 
-    function inputStatus(extra) {
-      if (v.feedback === 'instant') {
-        var left = v.count - countHits();
-        shell.setStatus(extra || ('Wskaż pola ze wzoru. Pozostało do odnalezienia: ' + left + '.'), 'go');
+    // Komunikat w fazie odpowiadania; title/detail nadpisują domyślną treść (np. po pomyłce)
+    function inputStatus(title, detail) {
+      if (title) {
+        shell.setStatus(title, detail, 'go');
+      } else if (v.feedback === 'instant') {
+        shell.setStatus('Twoja kolej', 'Wskaż pola ze wzoru. Pozostało: ' + (v.count - countHits()) + '.', 'go');
       } else {
-        shell.setStatus(extra || ('Wskaż ' + countText(v.count) + '. Zaznaczono: ' + selected.size + ' z ' + v.count + '.'), 'go');
+        shell.setStatus('Twoja kolej', 'Zaznacz pola ze wzoru: ' + selected.size + ' z ' + v.count + '.', 'go');
       }
     }
 
@@ -162,7 +164,7 @@
         } else {
           c.classList.add('miss');
           MG.audio.error();
-          inputStatus('Tego pola nie było we wzorze. Szukaj dalej — pozostało: ' + (v.count - countHits()) + '.');
+          inputStatus('Tego pola nie było', 'Szukaj dalej. Pozostało: ' + (v.count - countHits()) + '.');
         }
         return;
       }
@@ -172,7 +174,7 @@
         c.classList.remove('selected');
       } else {
         if (selected.size >= v.count) {
-          inputStatus('Zaznaczono już ' + countText(v.count) + '. Odznacz któreś, aby wybrać inne — albo dotknij „Sprawdź”.');
+          inputStatus('Zaznaczono ' + countText(v.count), 'Odznacz któreś, aby wybrać inne, lub dotknij „Sprawdź”.');
           return;
         }
         selected.add(idx);
@@ -200,10 +202,10 @@
       board.classList.add('is-locked');
       if (ok) {
         MG.audio.success();
-        shell.setStatus('Poprawnie! Cały wzór odtworzony.', 'ok');
+        shell.setStatus('Poprawnie', 'Cały wzór odtworzony.', 'ok');
       } else {
         MG.audio.error();
-        shell.setStatus('Nie wszystko się zgadza. Zielone — trafione, czerwone — omyłkowe, obrysowane — pominięte.', 'warn');
+        shell.setStatus('Spróbuj ponownie', '✓ trafione, ✗ omyłkowe, obrysowane — pominięte.', 'warn');
       }
       renderActions(ok ? 'ok' : 'fail');
     }
@@ -242,7 +244,7 @@
 
     newPattern();
     board.classList.add('is-locked');
-    shell.setStatus('Dotknij „Start”. Zapamiętaj, które pola się podświetlą (' + countText(v.count) + ').', 'info');
+    shell.setStatus('Nowy wzór', 'Dotknij „Start” i zapamiętaj podświetlone pola.', 'info');
     renderActions();
 
     return {

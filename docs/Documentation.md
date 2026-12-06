@@ -84,19 +84,23 @@ CSS: `css/base.css`, potem `css/games/*.css`.
 | `--radius` / `--radius-sm` | `16px` / `10px` | zaokrąglenia |
 | `--font` | `system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif` | czcionka (na Androidzie Roboto) |
 | `--mono` | `"Roboto Mono", "Noto Sans Mono", ui-monospace, …` | cyfry w Number Memory |
-| `--chrome-h` | `282px` | szacowana wysokość elementów ekranu gry poza planszą (w tym pola komunikatu 60 px) |
+| `--chrome-h` | `296px` | szacowana wysokość elementów ekranu gry poza planszą (w tym pola komunikatu 74 px) |
 | `--board-size` | `max(250px, min(94vw, calc(100dvh - var(--chrome-h)), 560px))` | bok kwadratowej planszy |
 
 `--board-size` jest liczone najpierw z `100vh`, a w `@supports (height: 100dvh)` z `100dvh` (uwzględnia chowający się pasek adresu Chrome). Bezpieczne obszary: `env(safe-area-inset-top/bottom)` (`viewport-fit=cover`).
 
 ### 3.2. Typografia i elementy
 
-- Bazowy font 16 px; tytuł menu 24 px/750; tytuł gry 19 px/750; komunikat 15 px; przyciski 15 px/600.
+- Bazowy font 16 px; tytuł menu 24 px/750; tytuł gry 19 px/750; komunikat: nagłówek 17 px/700, podtytuł 14,5 px; przyciski 15 px/600.
 - `.btn`: min. wysokość 48 px, promień 14 px; `.btn-primary` — tło `--accent`, tekst `--accent-ink`. `:active` — `scale(.97)`.
 - `.icon-btn`: 48 × 48 px, okrągły; ikony SVG kreskowe 24 px (`stroke: currentColor`, grubość 2).
 - `.mute-btn.is-on` (dźwięk włączony): kolor `--accent`, tło `rgba(124,156,255,.14)`.
 - `.chip` (opcje ustawień): min. 44 px wysokości; aktywny — tło `--accent`.
-- `.status`: **stała wysokość 60 px** (2 wiersze tekstu 15 px, `line-height 1.35`, wypełnienie 6/14 px, `overflow: hidden`, `flex: none`), promień 12 px; tekst w `span.status-text`. Dzięki stałej wysokości zmiana komunikatu nie przesuwa planszy ani przycisków; tekst, który się nie mieści, dostaje mniejszą czcionkę (patrz 4.4, `fitStatus`). Ramka zależna od `data-tone`: `go` niebieska, `ok` zielona, `warn` pomarańczowa, `info` bez ramki. Pusty komunikat (klasa `is-empty`) jest ukryty (`visibility: hidden`), ale zajmuje miejsce.
+- `.status`: **stała wysokość 74 px** (wypełnienie 6/12 px, `overflow: hidden`, `flex: none`), promień 12 px; kolumna flex wyśrodkowana w pionie i poziomie (`justify-content`/`align-items: center`, `text-align: center`, odstęp 2 px). Zawiera:
+  - `span.status-title` — **nagłówek**: 17 px, pogrubienie 700, `line-height 1.25`, zawsze 1 wiersz (krótki stan: „Twoja kolej”, „Poprawnie”, „To nie para”);
+  - `span.status-detail` — **podtytuł** (opcjonalny): 14,5 px, `line-height 1.25`, kolor `#d2d8ef`, `text-wrap: balance`, najwyżej 2 wiersze; pusty jest ukryty (`:empty → display: none`), więc sam nagłówek jest wyśrodkowany w pionie;
+  - `span.visually-hidden` między nimi — „. ” (kropka i spacja) tylko dla czytników ekranu, żeby nagłówek i podtytuł nie zlały się w jedno zdanie.
+  Rozmiar liter jest stały (bez automatycznego zmniejszania); 74 px mieści nagłówek i 2 wiersze podtytułu. Dzięki stałej wysokości zmiana komunikatu nie przesuwa planszy ani przycisków. Ramka zależna od `data-tone`: `go` niebieska, `ok` zielona, `warn` pomarańczowa, `info` bez ramki. Pusty komunikat (klasa `is-empty`) jest ukryty (`visibility: hidden`), ale zajmuje miejsce. Pole ma `role="status"`, `aria-live="polite"` i `aria-atomic="true"` (czytnik odczytuje cały komunikat).
 - Toast: pigułka `#e9edfb`/`#141b38` u dołu ekranu, widoczna 1,6 s.
 
 ### 3.3. Układ i responsywność
@@ -158,7 +162,10 @@ Kształty w układzie 0..100: `circle`, `square`, `triangle`, `diamond`, `star` 
   - Przyciski w stopce zamykają okno, a potem wywołują `onClick`. Kliknięcie tła zamyka okno.
 - **Panel ustawień** — `openSettings(game, values, onApply)`: edytuje kopię (`draft`), po każdej zmianie woła `settings.normalize(draft)` i renderuje ponownie. Sekcja **Poziom** podświetla poziom, którego `values` są w całości zgodne z draftem (`findLevel`); brak zgodności → notka „Własne ustawienia”. „Zastosuj” → `onApply(draft)`.
 - **Ekran gry** — `createGameScreen(game, {onBack, onOpenSettings})` zwraca obiekt `shell` (patrz 5.2).
-- **Dopasowanie komunikatu (`fitStatus`)** — pole `.status` ma stałą wysokość (3.2). Po każdym `setStatus` czcionka `span.status-text` wraca do wartości z CSS (15 px), a potem jest zmniejszana co 0,5 px, dopóki wysokość tekstu przekracza wnętrze pola; dolna granica `STATUS_MIN_FONT` = 11 px (mieszczą się wtedy 3 wiersze). `ResizeObserver` na polu powtarza dopasowanie przy zmianie jego szerokości (obrót telefonu); jest odłączany w `dispose()`. Dotyczy wszystkich gier, bo pole jest częścią wspólnego ekranu gry.
+- **Komunikat (`setStatus`)** — wspólny dla wszystkich gier, bo pole `.status` jest częścią ekranu gry (3.2). `setStatus(title, detail, tone)` wpisuje nagłówek i podtytuł, ustawia `data-tone` i klasę `is-empty` (oba teksty puste). Nie ma automatycznego zmniejszania czcionki — teksty komunikatów są pisane tak, by nagłówek zajmował 1 wiersz, a podtytuł najwyżej 2 wiersze już przy szerokości ekranu 320 px (sprawdza to test, rozdz. 7). Zasady pisania komunikatów:
+  - nagłówek — krótki stan (najwyżej ok. 24 znaki), np. „Twoja kolej”, „Poprawnie”, „Spróbuj ponownie”, „Zadanie ukończone”;
+  - podtytuł — instrukcja lub szczegół z wartościami dynamicznymi (najwyżej ok. 60 znaków), np. „Powtórz 5 elementów.”, „Połączono 2 z 6 par.”; bez powtarzania informacji widocznych gdzie indziej (nazwa gry, pasek ustawień);
+  - bez ocen gracza, spokojny ton; dłuższe wyjaśnienia — w zasadach gry („?”).
 - **Zabezpieczenie dotknięć po szybkim przeciągnięciu** — `installTapFallback(root)` (instalowane w każdym ekranie gry):
   - Problem: Chrome na Androidzie traktuje oderwanie palca w ruchu (np. szybkie rysowanie w Flow Free) jako „rzut” (fling); następne dotknięcie tylko go zatrzymuje i **nie generuje `click`**. Zweryfikowane w emulacji: ruchy co 8 ms i natychmiastowe oderwanie → pierwszy tap w przycisk bez kliknięcia; z zatrzymaniem palca przed oderwaniem — zawsze działa.
   - Rozwiązanie: dla `pointerType !== 'mouse'` zapamiętywany jest przycisk z `pointerdown`. Na `pointerup` — jeśli palec przesunął się < 12 px i nadal jest nad przyciskiem — czekamy 120 ms; gdy `click` nie nadszedł, wywołujemy `btn.click()`. Spóźniony zaufany `click` (`isTrusted`) w ciągu 700 ms jest blokowany (`stopImmediatePropagation`), więc przycisk nigdy nie zadziała podwójnie.
@@ -209,7 +216,7 @@ Obiekt `shell`:
 | Właściwość | Opis |
 |---|---|
 | `board` | kontener planszy (czyszczony przy restarcie, łącznie z klasami i stylem inline) |
-| `setStatus(text, tone)` | komunikat; `tone`: `info`, `go`, `ok`, `warn`; po zmianie tekstu wywołuje `fitStatus()` |
+| `setStatus(title, detail, tone)` | komunikat: nagłówek, podtytuł (może być pusty) i `tone`: `info`, `go`, `ok`, `warn`; wywołanie bez argumentów czyści pole |
 | `setActions([{id, label, onClick, primary, disabled, className}])` | przyciski pod planszą; zwraca `{id: element}` |
 | `timers` | `createTimers()` — anulowane przy restarcie i wyjściu |
 | `values` | bieżące ustawienia (ten sam obiekt co w pamięci sesji) |
@@ -252,7 +259,7 @@ Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu 
 - **Tempo** (`TEMPO`): świecenie/przerwa: 700/300, 600/250, 500/200, 400/180, 350/150 ms.
 - **Poziomy:** Wprowadzający 4 pola/3/bardzo wolne; Łatwy 4/5/wolne; Średni 6/7/średnie; Trudny 9/10/szybkie; Zaawansowany 9/14/bardzo szybkie. Domyślnie: Średni, tryb narastający, kolejność zwykła, sprawdzanie po każdym dotknięciu.
 - **Stan:** `seq` (pełna sekwencja, powtórzenia dozwolone), `shownLen` (narastająca: 1..length; niezależne: length), `answer`, `phase` (`idle | showing | input | result`).
-- **Prezentacja:** 900 ms „Przygotuj się…”, potem dla każdego elementu `flash(on)` i `sleep(on + gap)` — przerwa gwarantuje rozróżnienie powtórzeń; 150 ms przed fazą odpowiedzi. Plansza ma klasę `is-locked` w czasie pokazu.
+- **Prezentacja:** 900 ms „Przygotuj się”, potem dla każdego elementu `flash(on)` i `sleep(on + gap)` — przerwa gwarantuje rozróżnienie powtórzeń; 150 ms przed fazą odpowiedzi. Plansza ma klasę `is-locked` w czasie pokazu.
 - **Odpowiedź oczekiwana:** `seq.slice(0, shownLen)`, odwrócona przy „Od końca”.
 - **Sprawdzanie „po każdym”:** porównanie bieżącego indeksu; błąd → `fail()`. **„Po całej”:** maks. `shownLen` wskazań, przyciski Cofnij/Sprawdź/Pokaż ponownie.
 - **Sukces w trybie narastającym:** jeśli `shownLen < length` → komunikat, 1300 ms, `shownLen++`, nowa prezentacja; inaczej „Zadanie ukończone”.
@@ -346,7 +353,8 @@ Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu 
 - przycisk „Wstecz” (zamyka okno zasad, wraca do menu);
 - Flow Free z prawdziwymi zdarzeniami dotyku (`Input.dispatchTouchEvent` przez CDP; punkty dotyku z jawnym `id: 1`) — rozwiązanie na 4 poziomach, blokadę cudzej trasy i działanie „Cofnij” tuż po szybkim przeciągnięciu (regresja zabezpieczenia z 4.4);
 - automatyczną aktualizację (serwer testowy zmienia `Last-Modified`, powrót do aplikacji symulowany zdarzeniem `visibilitychange`): brak przeładowania bez nowej wersji i w trakcie gry, przeładowanie po powrocie do menu i od razu w menu;
-- ekran 360 × 740: brak poziomego przewijania, widoczność przycisków bez przewijania oraz — w każdej grze — stała wysokość pola komunikatu, mieszczenie się tekstu (krótki 15 px, długi mniejszą czcionką ≥ 11 px) i brak przesunięcia planszy i przycisków przy zmianie komunikatu;
+- ekran 360 × 740: brak poziomego przewijania i widoczność przycisków bez przewijania;
+- komunikaty przy szerokościach 320, 360, 393 i 430 px: test rejestruje (przez `MutationObserver` i `exposeFunction`) każdy komunikat wyświetlony podczas przechodzenia gier i dokłada najdłuższe warianty z maksymalnymi wartościami dynamicznymi (np. „Wskaż elementy od końca: 15 z 16.”, „Zaznacz pola ze wzoru: 47 z 48.”) oraz komunikat z samym nagłówkiem. W każdej grze i przy każdej szerokości sprawdza: nagłówek w 1 wierszu, podtytuł w najwyżej 2 wierszach, tekst w całości wewnątrz pola i bez poziomego wylewania, wyśrodkowanie samego nagłówka, stałe rozmiary liter (17 / 14,5 px) oraz niezmienną wysokość pola i położenie planszy i przycisków;
 - brak błędów w konsoli.
 
 Zrzuty ekranu: `tests/screenshots/` (ignorowane przez git). Wynik: lista PASS/FAIL i kod wyjścia 0/1.

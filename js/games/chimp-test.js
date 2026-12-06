@@ -187,16 +187,16 @@
       renderActions();
       if (v.hide === 'first') {
         phase = 'preview';
-        shell.setStatus('Zapamiętaj położenie znaczników. Zacznij od „' + label(first) + '” — wtedy pozostałe się zakryją.', 'go');
+        shell.setStatus('Zapamiętaj położenie', 'Zacznij od „' + label(first) + '” — pozostałe się wtedy zakryją.', 'go');
       } else {
         phase = 'preview';
         board.classList.add('is-locked');
-        shell.setStatus('Zapamiętaj położenie znaczników…', 'info');
+        shell.setStatus('Zapamiętaj położenie', 'Za chwilę znaczniki się zakryją.', 'info');
         await timers.sleep(v.hide);
         cover(-1);
         board.classList.remove('is-locked');
         phase = 'input';
-        shell.setStatus('Wszystkie zakryte. Wskaż „' + label(first) + '”, potem kolejne.', 'go');
+        shell.setStatus('Twoja kolej', 'Wskaż „' + label(first) + '”, potem kolejne.', 'go');
       }
     }
 
@@ -206,7 +206,7 @@
       if (phase === 'preview') {
         if (v.hide !== 'first') return;
         if (k !== expected) {
-          shell.setStatus('Zacznij od „' + label(expected) + '”.', 'info');
+          shell.setStatus('Zacznij od „' + label(expected) + '”', 'Pozostałe znaczniki zakryją się po jego wskazaniu.', 'info');
           return;
         }
         phase = 'input';
@@ -214,7 +214,7 @@
         markDone(k);
         MG.audio.tap();
         next = 1;
-        shell.setStatus('Wskaż kolejne znaczniki z pamięci: „' + label(seq[1]) + '”, potem następne.', 'go');
+        shell.setStatus('Twoja kolej', 'Wskaż z pamięci „' + label(seq[1]) + '”, potem kolejne.', 'go');
         return;
       }
       if (phase !== 'input' || done.has(k)) return;
@@ -226,10 +226,10 @@
         if (next === seq.length) {
           phase = 'result';
           MG.audio.success();
-          shell.setStatus('Poprawnie! Wszystkie znaczniki wskazane po kolei.', 'ok');
+          shell.setStatus('Poprawnie', 'Wszystkie znaczniki wskazane po kolei.', 'ok');
           renderActions('ok');
         } else {
-          shell.setStatus('Dobrze. Teraz „' + label(seq[next]) + '”.', 'go');
+          shell.setStatus('Dobrze', 'Teraz „' + label(seq[next]) + '”.', 'go');
         }
         return;
       }
@@ -241,7 +241,7 @@
         c.classList.remove('shake');
         void c.offsetWidth;
         c.classList.add('shake');
-        shell.setStatus('To nie ten znacznik. Szukaj „' + label(expected) + '”.', 'warn');
+        shell.setStatus('To nie ten znacznik', 'Szukaj „' + label(expected) + '”.', 'warn');
         return;
       }
       phase = 'result';
@@ -253,7 +253,7 @@
       cells[positions[expected]].classList.add('expected');
       board.classList.add('is-locked');
       updateLabels();
-      shell.setStatus('To był znacznik „' + label(k) + '”, a następny w kolejności był „' + label(expected) + '” (obrysowany).', 'warn');
+      shell.setStatus('Spróbuj ponownie', 'Wskazano „' + label(k) + '”, a następny był „' + label(expected) + '” (obrysowany).', 'warn');
       renderActions('fail');
     }
 

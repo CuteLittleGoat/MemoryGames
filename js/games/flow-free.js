@@ -257,11 +257,11 @@
       solved = allConnected && (v.fill === 'connect' || filled === N);
       if (solved) {
         if (!wasSolved) MG.audio.success();
-        shell.setStatus('Łamigłówka rozwiązana!', 'ok');
+        shell.setStatus('Zadanie ukończone', 'Łamigłówka rozwiązana.', 'ok');
       } else if (allConnected) {
-        shell.setStatus('Wszystkie pary są połączone. Wypełnij pozostałe pola.', 'info');
+        shell.setStatus('Wypełnij wszystkie pola', 'Wszystkie pary są połączone.', 'info');
       } else {
-        shell.setStatus('Połącz pary punktów w tych samych kolorach. Połączono: ' + connected + ' z ' + K + '.', 'go');
+        shell.setStatus('Połącz pary kolorów', 'Połączono ' + connected + ' z ' + K + ' par.', 'go');
       }
       board.classList.toggle('is-solved', solved);
       renderActions();

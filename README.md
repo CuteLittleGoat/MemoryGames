@@ -122,14 +122,19 @@ Ustawienia są pamiętane, dopóki aplikacja jest otwarta (np. po przejściu do 
 
 ### 3.4. Kolory komunikatów
 
-Komunikat nad planszą nie ocenia gracza — opisuje sytuację:
+Komunikat nad planszą nie ocenia gracza — opisuje sytuację. Składa się z dwóch części:
 
-- **Zwykła ramka** — informacja (np. „Przygotuj się…”, „Patrz uważnie…”).
-- **Niebieska ramka** — Twoja kolej (np. „Twoja kolej — powtórz sekwencję”).
+- **nagłówka** (pogrubiony, większy) — krótko mówi, co się dzieje, np. „Twoja kolej”, „Poprawnie”, „To nie para”;
+- **podtytułu** (mniejszy, pod spodem, nie zawsze jest) — mówi, co zrobić, albo podaje szczegóły, np. „Powtórz 5 elementów.”, „Odnaleziono 3 z 8 par.”.
+
+Kolor ramki podpowiada rodzaj komunikatu:
+
+- **Zwykła ramka** — informacja (np. „Przygotuj się”, „Patrz uważnie”).
+- **Niebieska ramka** — Twoja kolej, możesz działać.
 - **Zielona ramka** — poprawnie / zadanie ukończone.
-- **Pomarańczowa ramka** — spróbuj ponownie (np. „To nie ta kolejność…”). To tylko informacja, nic nie przepada.
+- **Pomarańczowa ramka** — spróbuj ponownie (np. po pomyłce w kolejności). To tylko informacja, nic nie przepada.
 
-Pole komunikatu ma zawsze tę samą wielkość, więc plansza i przyciski nie przesuwają się, gdy zmienia się tekst. Dłuższy komunikat jest po prostu wyświetlany mniejszą czcionką.
+Pole komunikatu ma zawsze tę samą wielkość i ten sam rozmiar liter, a tekst jest wyśrodkowany — plansza i przyciski nie przesuwają się, gdy zmienia się komunikat.
 
 ### 3.5. Czas pokazu to nie limit czasu
 
@@ -148,7 +153,7 @@ W grach Simon, Visual Memory i Number Memory coś jest pokazywane tylko przez ch
 ### Jak grać
 
 1. Dotknij **Start**.
-2. Komunikat „Przygotuj się…”, potem „Patrz uważnie…” — pola zapalają się po kolei. W tym czasie dotknięcia nie są liczone.
+2. Komunikat „Przygotuj się”, potem „Patrz uważnie” — pola zapalają się po kolei. W tym czasie dotknięcia nie są liczone.
 3. Komunikat „Twoja kolej” — dotykaj pól w tej samej kolejności. To samo pole może wystąpić kilka razy z rzędu (wtedy dotknij go kilka razy).
 4. Dotknięte pole na chwilę się rozświetla.
 
@@ -169,7 +174,7 @@ W grach Simon, Visual Memory i Number Memory coś jest pokazywane tylko przez ch
 
 ### Pomyłka
 
-Gdy dotkniesz złego pola, pojawi się „To nie ta kolejność…”. Nic nie przepada — wybierz **Pokaż ponownie** (ten sam wzór) albo nowe zadanie. W trybie narastającym ukończone już rundy zostają.
+Gdy dotkniesz złego pola, pojawi się „Spróbuj ponownie”. Nic nie przepada — wybierz **Pokaż ponownie** (ten sam wzór) albo nowe zadanie. W trybie narastającym ukończone już rundy zostają.
 
 ### Ustawienia
 
@@ -192,8 +197,8 @@ Domyślnie grasz **klasycznymi kartami do gry** (talia 52 kart). Para to dwie **
 1. Dotknij dowolnej karty — odwróci się.
 2. Dotknij drugiej karty.
 3. **Takie same** — para zostaje odkryta (zielona ramka) i nie da się jej już wybrać.
-4. **Różne** — komunikat „To nie para — zapamiętaj, gdzie leżą te karty”. Po chwili obie się zakryją. W tym czasie nie odkryjesz trzeciej karty.
-5. Gdy znajdziesz wszystkie pary: „Wszystkie pary odnalezione. Zadanie ukończone!”.
+4. **Różne** — komunikat „To nie para” z prośbą o zapamiętanie, gdzie leżą te karty. Po chwili obie się zakryją. W tym czasie nie odkryjesz trzeciej karty.
+5. Po każdej parze komunikat podaje, ile par już odnaleziono. Gdy znajdziesz wszystkie: „Zadanie ukończone”.
 
 Nietrafiona para to nie błąd — to wskazówka. Nie ma licznika ruchów. Dwukrotne dotknięcie tej samej karty nic nie robi.
 
@@ -210,7 +215,7 @@ Nietrafiona para to nie błąd — to wskazówka. Nie ma licznika ruchów. Dwukr
   - **Podobne symbole** — strzałki w różnych kierunkach i figury z 1–4 kropkami; pary są identyczne, ale różnice między parami są drobne.
   - **Litery A–a** — parą jest **wielka i mała ta sama litera** (np. „A” i „a”).
 - **Zakrywanie nietrafionej pary:** po 1 s, 1,5 s, 3 s albo **Ręcznie** — karty czekają odkryte, aż dotkniesz dowolnej karty na planszy (to dotknięcie tylko zakrywa parę).
-- **Podgląd kart na start:** Brak, 3 s lub 6 s — na początku wszystkie karty są przez chwilę odkryte („Zapamiętaj ułożenie kart…”).
+- **Podgląd kart na start:** Brak, 3 s lub 6 s — na początku wszystkie karty są przez chwilę odkryte („Zapamiętaj ułożenie”).
 - **Odnalezione pary:** **Pozostają odkryte** albo **Znikają** (ich miejsca zostają puste, inne karty się nie przesuwają).
 
 ---
@@ -226,7 +231,7 @@ Nietrafiona para to nie błąd — to wskazówka. Nie ma licznika ruchów. Dwukr
 
 ### Jak grać
 
-Dotykaj pól. Każde dotknięcie jest dozwolone — także zgaszonego pola. Gdy wszystkie zgasną: „Wszystkie światła zgaszone. Zadanie ukończone!” (plansza się blokuje).
+Dotykaj pól. Każde dotknięcie jest dozwolone — także zgaszonego pola. Gdy wszystkie zgasną: „Zadanie ukończone” (plansza się blokuje).
 
 Warto wiedzieć: dwa dotknięcia tego samego pola się znoszą; kolejność dotknięć nie zmienia wyniku końcowego; czasem trzeba chwilowo zapalić więcej świateł. **Każda plansza ma rozwiązanie.**
 
@@ -257,7 +262,7 @@ Zgaś światła w pierwszym wierszu, dotykając pól bezpośrednio pod nimi; pot
 
 1. Dotknij **Start**. Komunikat podaje, ile pól będzie we wzorze.
 2. Wzór pojawia się (jasnoniebieskie pola) na ustalony czas. Dotknięcia w tym czasie nie są liczone.
-3. Po zgaszeniu dotknij zapamiętanych pól — zaznaczone stają się ciemnoniebieskie z białą obwódką. Ponowne dotknięcie odznacza pole. Komunikat pokazuje „Zaznaczono: X z Y”.
+3. Po zgaszeniu dotknij zapamiętanych pól — zaznaczone stają się ciemnoniebieskie z białą obwódką. Ponowne dotknięcie odznacza pole. Komunikat pokazuje, ile pól już zaznaczono (np. „Zaznacz pola ze wzoru: 3 z 5.”).
 4. Gdy zaznaczysz właściwą liczbę pól, dotknij **Sprawdź**. (Nie da się zaznaczyć więcej pól, niż liczy wzór — gra poprosi o odznaczenie któregoś.)
 5. **Wyczyść** usuwa wszystkie zaznaczenia.
 
@@ -285,10 +290,10 @@ Po poprawnej odpowiedzi: **Nowy wzór** albo **Pokaż ten sam wzór**. Po pomył
 ### Jak grać
 
 1. Przyjrzyj się planszy bez pośpiechu — nie ma limitu czasu.
-2. Dotknij **1**. W tym momencie pozostałe liczby zamieniają się w jednakowe fioletowe kwadraty. (Dotknięcie innej liczby przed „1” wyświetli tylko przypomnienie „Zacznij od 1”.)
+2. Dotknij **1**. W tym momencie pozostałe liczby zamieniają się w jednakowe fioletowe kwadraty. (Dotknięcie innej liczby przed „1” wyświetli tylko przypomnienie, od której liczby zacząć.)
 3. Dotykaj kwadratów w kolejności 2, 3, 4… Wskazane znikają.
 4. Dotknięcia pustych miejsc nic nie zmieniają.
-5. Po wskazaniu wszystkich: „Poprawnie! Wszystkie znaczniki wskazane po kolei.”
+5. Po wskazaniu wszystkich: „Poprawnie”.
 
 ### Pomyłka
 
@@ -315,8 +320,8 @@ Kształtem, kierunkiem (strzałki), wypełnieniem (pełny / pusty w środku), ko
 ### Jak grać
 
 - Przeglądaj planszę spokojnie (przy dużych planszach — wiersz po wierszu).
-- **Złe wskazanie:** element się potrząśnie, komunikat „To nie ten element — szukaj dalej”. Rozwiązanie nie jest ujawniane.
-- **Dobre wskazanie:** zielona ramka i wyjaśnienie różnicy (np. „Ta strzałka wskazuje inny kierunek niż pozostałe”).
+- **Złe wskazanie:** element się potrząśnie, komunikat „To nie ten element”. Rozwiązanie nie jest ujawniane.
+- **Dobre wskazanie:** zielona ramka i wyjaśnienie różnicy (np. „Ta strzałka wskazuje inny kierunek.”).
 
 ### Przyciski
 
@@ -337,10 +342,10 @@ Kształtem, kierunkiem (strzałki), wypełnieniem (pełny / pusty w środku), ko
 
 ### Jak grać
 
-1. Dotknij **Start**. Po „Przygotuj się…” pojawi się ciąg dużymi cyframi (dłuższe ciągi w dwóch wierszach).
+1. Dotknij **Start**. Po „Przygotuj się” pojawi się ciąg dużymi cyframi (dłuższe ciągi w dwóch wierszach).
 2. Po czasie pokazu ciąg znika. Pojawiają się pola na odpowiedź — po jednym na każdą cyfrę.
 3. Wpisuj cyfry na klawiaturze pod spodem, od lewej do prawej. **⌫** usuwa ostatnią cyfrę, **Wyczyść** usuwa wszystko.
-4. Dotknij **Sprawdź**. Jeśli brakuje cyfr, gra tylko o tym poinformuje („Brakuje jeszcze 2 cyfr”) — możesz uzupełnić.
+4. Dotknij **Sprawdź**. Jeśli brakuje cyfr, gra tylko o tym poinformuje (np. „Brakuje 2 cyfr”) — możesz uzupełnić.
 
 Liczy się każda cyfra na swoim miejscu, także **zero na początku** (np. „041830”). Cyfry mogą się powtarzać.
 
@@ -382,7 +387,7 @@ Liczy się każda cyfra na swoim miejscu, także **zero na początku** (np. „0
 - **Cofnij** — cofa ostatnią zmianę (całe przeciągnięcie).
 - **Wyczyść** — usuwa wszystkie linie (też da się cofnąć).
 - **Nowa plansza** — nowa łamigłówka.
-- Komunikat pokazuje, ile par jest połączonych. Jeśli wszystkie pary są połączone, ale zostały puste pola: „Wszystkie pary są połączone. Wypełnij pozostałe pola” — trzeba zmienić przebieg którejś linii. Gdy wszystko jest spełnione: „Łamigłówka rozwiązana!” (zielona obwódka planszy).
+- Komunikat pokazuje, ile par jest połączonych. Jeśli wszystkie pary są połączone, ale zostały puste pola: „Wypełnij wszystkie pola” — trzeba zmienić przebieg którejś linii. Gdy wszystko jest spełnione: „Zadanie ukończone” (zielona obwódka planszy).
 
 ### Ustawienia
 
@@ -402,7 +407,7 @@ Liczy się każda cyfra na swoim miejscu, także **zero na początku** (np. „0
 | Chcę zacząć zadanie od nowa. | Użyj przycisków pod planszą (np. **Nowa plansza**, **Nowy wzór**) albo zmień ustawienia i dotknij **Zastosuj**. |
 | Zadanie jest za trudne / za łatwe. | Dotknij paska ustawień i wybierz inny **Poziom**. |
 | Zniknęły moje ustawienia. | To zamierzone: aplikacja niczego nie zapisuje. Po zamknięciu lub odświeżeniu strony wracają ustawienia domyślne. |
-| Dotknięcie pola nic nie robi. | Sprawdź komunikat nad planszą — np. w trakcie pokazu („Patrz uważnie…”) dotknięcia nie są liczone, a po ukończeniu zadania plansza jest zablokowana do czasu wybrania nowej. |
+| Dotknięcie pola nic nie robi. | Sprawdź komunikat nad planszą — np. w trakcie pokazu („Patrz uważnie”) dotknięcia nie są liczone, a po ukończeniu zadania plansza jest zablokowana do czasu wybrania nowej. |
 | Przyciski są poza ekranem. | Przewiń ekran w dół (zdarza się na bardzo niskich ekranach lub przy telefonie obróconym poziomo). Aplikacja jest projektowana do trzymania telefonu pionowo. |
 | Strona się nie otwiera bez internetu. | Otwórz ją raz z internetem — od tej chwili będzie działać także offline. |
 | Pod adresem strony jest błąd 404. | Publikowanie strony nie jest włączone — patrz [1.1](#11-otwarcie-w-przeglądarce). |

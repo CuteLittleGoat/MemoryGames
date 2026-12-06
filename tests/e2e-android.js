@@ -97,6 +97,24 @@ async function chooseOption(page, settingLabel, optionLabel) {
     }
   });
 
+  // Rejestr wszystkich komunikatów (nagłówek + podtytuł) wyświetlonych w trakcie testu —
+  // później każdy z nich jest sprawdzany na ekranach o szerokości 320, 360, 393 i 430 px
+  const seenStatus = new Map();
+  await context.exposeFunction('__recordStatus', (title, detail, tone) => {
+    if (title || detail) seenStatus.set(title + '\u0000' + detail, { title, detail, tone });
+  });
+  await context.addInitScript(() => {
+    let last = '';
+    new MutationObserver(() => {
+      const s = document.querySelector('.status');
+      if (!s) return;
+      const t = s.querySelector('.status-title').textContent, d = s.querySelector('.status-detail').textContent;
+      if (t + '|' + d === last) return;
+      last = t + '|' + d;
+      window.__recordStatus(t, d, s.dataset.tone);
+    }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-tone'] });
+  });
+
   const page = await context.newPage();
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -403,31 +421,83 @@ async function chooseOption(page, settingLabel, optionLabel) {
       });
       check('360px: ' + (id || 'menu') + ' bez poziomego przewijania', ok);
       if (id) check('360px: ' + id + ' przyciski widoczne bez przewijania', fits);
-      if (id) {
-        // Pole komunikatu: stała wysokość niezależnie od długości tekstu, tekst zawsze mieści się
-        // w polu (dłuższy dostaje mniejszą czcionkę), plansza i przyciski nie przesuwają się
-        const st = await sp.evaluate((msgs) => {
-          const s = document.querySelector('.status'), t = s.querySelector('.status-text');
-          const out = msgs.map((m) => {
-            MG.app.current.shell.setStatus(m, 'warn');
-            const cs = getComputedStyle(s);
-            const room = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-            return { h: s.offsetHeight, fits: t.offsetHeight <= room, font: parseFloat(getComputedStyle(t).fontSize),
-              board: Math.round(document.querySelector('.board').getBoundingClientRect().top),
-              actions: Math.round(document.querySelector('.actions').getBoundingClientRect().top) };
-          });
-          return { sameHeight: new Set(out.map((o) => o.h)).size === 1, allFit: out.every((o) => o.fits),
-            boardStill: new Set(out.map((o) => o.board)).size === 1, actionsStill: new Set(out.map((o) => o.actions)).size === 1,
-            shortFont: out[1].font, longFont: out[3].font };
-        }, ['', 'Poprawnie!', 'To nie ta kolejność. Możesz obejrzeć ten sam wzór jeszcze raz albo zacząć nowy.',
-          'Nie wszystko się zgadza. Zielone — trafione, czerwone — omyłkowe, obrysowane — pominięte. Spróbuj ponownie albo weź nowy wzór.']);
-        check('360px: ' + id + ' komunikat o stałej wysokości, plansza się nie przesuwa',
-          st.sameHeight && st.allFit && st.boardStill && st.actionsStill && st.shortFont === 15 && st.longFont < 15 && st.longFont >= 11,
-          JSON.stringify(st));
-      }
       if (id) await sp.screenshot({ path: path.join(SHOTS, 'small-' + id + '.png') });
     }
     await small.close();
+
+    /* ===== Komunikaty: czytelność przy 320, 360, 393 i 430 px ===== */
+    // Wszystkie komunikaty zarejestrowane podczas przechodzenia gier + najdłuższe warianty
+    // z wartościami dynamicznymi (maksymalne liczby z ustawień), których test mógł nie wywołać.
+    const worst = [
+      ['Patrz uważnie', 'Sekwencja: 16 elementów.'],
+      ['Twoja kolej', 'Wskaż elementy od końca: 15 z 16.'],
+      ['Twoja kolej', 'Powtórz 16 elementów od końca.'],
+      ['Zadanie ukończone', 'Powtórzono całą sekwencję (16 elementów).'],
+      ['To jest para', 'Odnaleziono 23 z 24 par.'],
+      ['Znajdź pary', 'Para to ta sama litera: wielka i mała, np. A i a.'],
+      ['Podpowiedź', 'Dotknij zaznaczonego pola. Do celu co najmniej 49 ruchów.'],
+      ['Przygotuj się', 'Za chwilę zobaczysz wzór: 48 pól.'],
+      ['Twoja kolej', 'Zaznacz pola ze wzoru: 47 z 48.'],
+      ['Zaznaczono 48 pól', 'Odznacz któreś, aby wybrać inne, lub dotknij „Sprawdź”.'],
+      ['Tego pola nie było', 'Szukaj dalej. Pozostało: 47.'],
+      ['Zapamiętaj położenie', 'Zacznij od „20” — pozostałe się wtedy zakryją.'],
+      ['Spróbuj ponownie', 'Wskazano „20”, a następny był „19” (obrysowany).'],
+      ['Spróbuj ponownie', '✓ trafione, ✗ omyłkowe, obrysowane — pominięte.'],
+      ['Rozwiązanie', 'Inny kształt (sześciokąt) niż pozostałe (pięciokąt).'],
+      ['Poprawnie', 'Ten element jest wypełniony, pozostałe są puste.'],
+      ['Poprawnie', 'Ten element ma inną liczbę kropek (4 zamiast 3).'],
+      ['Podpowiedź', 'Przyjrzyj się drobnym detalom wewnątrz figur.'],
+      ['Przygotuj się', 'Za chwilę zobaczysz ciąg: 20 cyfr.'],
+      ['Twoja kolej', 'Wpisz ciąg od końca: od ostatniej cyfry do pierwszej.'],
+      ['Brakuje 19 cyfr', 'Uzupełnij odpowiedź i dotknij „Sprawdź”.'],
+      ['Połącz pary kolorów', 'Połączono 11 z 12 par.'],
+      ['Wypełnij wszystkie pola', 'Wszystkie pary są połączone.'],
+      ['Poprawnie', '']
+    ].map(([title, detail]) => ({ title, detail, tone: 'info' }));
+    const messages = [...seenStatus.values(), ...worst];
+    check('komunikaty: zarejestrowano komunikaty ze wszystkich gier', seenStatus.size >= 40, String(seenStatus.size));
+    for (const width of [320, 360, 393, 430]) {
+      const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width, height: 760 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
+      const wp = await ctx.newPage();
+      for (const id of ['simon', 'memory', 'lights-out', 'visual-memory', 'chimp-test', 'odd-one-out', 'number-memory', 'flow-free']) {
+        await wp.goto(base + '#/' + id);
+        await wp.waitForSelector('.game-screen');
+        await wp.waitForTimeout(100);
+        // Każdy komunikat: nagłówek w 1 linii, podtytuł w najwyżej 2 liniach, treść w całości
+        // wewnątrz pola, bez poziomego wylewania; pole, plansza i przyciski stoją w miejscu
+        const r = await wp.evaluate((msgs) => {
+          const s = document.querySelector('.status');
+          const t = s.querySelector('.status-title'), d = s.querySelector('.status-detail');
+          const top = (sel) => Math.round(document.querySelector(sel).getBoundingClientRect().top);
+          const lines = (e) => e.offsetHeight ? Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)) : 0;
+          const bad = [];
+          const geo = new Set();
+          let titleFont = 0, detailFont = 0;
+          for (const m of msgs) {
+            MG.app.current.shell.setStatus(m.title, m.detail, m.tone);
+            const sr = s.getBoundingClientRect(), cs = getComputedStyle(s);
+            const inTop = sr.top + parseFloat(cs.paddingTop) - 0.5, inBottom = sr.bottom - parseFloat(cs.paddingBottom) + 0.5;
+            const tr = t.getBoundingClientRect(), dr = d.getBoundingClientRect();
+            const last = d.offsetHeight ? dr : tr;
+            const problems = [];
+            if (lines(t) !== 1) problems.push('nagłówek: ' + lines(t) + ' linie');
+            if (lines(d) > 2) problems.push('podtytuł: ' + lines(d) + ' linie');
+            if (tr.top < inTop || last.bottom > inBottom) problems.push('wychodzi poza pole');
+            if (t.scrollWidth > t.clientWidth + 1 || d.scrollWidth > d.clientWidth + 1) problems.push('poziome wylewanie');
+            if (!m.detail && Math.abs((tr.top + tr.bottom) / 2 - (sr.top + sr.bottom) / 2) > 1) problems.push('nagłówek nie jest wyśrodkowany');
+            if (problems.length) bad.push(m.title + ' / ' + m.detail + ': ' + problems.join(', '));
+            geo.add([Math.round(sr.height), top('.board'), top('.actions')].join(','));
+            titleFont = parseFloat(getComputedStyle(t).fontSize); detailFont = parseFloat(getComputedStyle(d).fontSize);
+          }
+          return { bad, still: geo.size === 1, titleFont, detailFont };
+        }, messages);
+        check(width + 'px: ' + id + ' — wszystkie komunikaty (' + messages.length + ') mieszczą się w polu',
+          r.bad.length === 0 && r.still && r.titleFont === 17 && r.detailFont === 14.5,
+          JSON.stringify({ still: r.still, titleFont: r.titleFont, detailFont: r.detailFont, bad: r.bad.slice(0, 5) }));
+        if (width === 320) await wp.screenshot({ path: path.join(SHOTS, 'w320-' + id + '.png') });
+      }
+      await ctx.close();
+    }
 
     check('brak błędów w konsoli', errors.length === 0, errors.join(' | '));
   } catch (e) {

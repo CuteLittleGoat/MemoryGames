@@ -211,7 +211,7 @@
       if (isGoal(lights)) {
         solved = true;
         MG.audio.success();
-        shell.setStatus(goalVal ? 'Wszystkie światła zapalone. Zadanie ukończone!' : 'Wszystkie światła zgaszone. Zadanie ukończone!', 'ok');
+        shell.setStatus('Zadanie ukończone', goalVal ? 'Wszystkie pola zapalone.' : 'Wszystkie światła zgaszone.', 'ok');
         renderActions();
       } else {
         baseStatus();
@@ -220,9 +220,8 @@
     }
 
     function baseStatus() {
-      shell.setStatus(goalVal
-        ? 'Zapal wszystkie pola. Dotknięcie zmienia pole i jego sąsiadów.'
-        : 'Zgaś wszystkie światła. Dotknięcie zmienia pole i jego sąsiadów.', 'go');
+      shell.setStatus(goalVal ? 'Zapal wszystkie pola' : 'Zgaś wszystkie światła',
+        'Dotknięcie zmienia pole i jego sąsiadów.', 'go');
     }
 
     function showHint() {
@@ -233,7 +232,7 @@
       for (k = 0; k < N; k++) if (x[k]) { hintIdx = k; break; }
       var moves = 0;
       for (k = 0; k < N; k++) moves += x[k];
-      shell.setStatus('Podpowiedź: dotknij zaznaczonego pola. Do celu brakuje co najmniej ' + U.countLabel(moves, 'ruchu', 'ruchów', 'ruchów') + '.', 'info');
+      shell.setStatus('Podpowiedź', 'Dotknij zaznaczonego pola. Do celu co najmniej ' + U.countLabel(moves, 'ruch', 'ruchy', 'ruchów') + '.', 'info');
       render();
     }
 

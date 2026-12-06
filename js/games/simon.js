@@ -170,11 +170,9 @@
       answer = [];
       setPadsEnabled(false);
       renderActions();
-      shell.setStatus('Przygotuj się…', 'info');
+      shell.setStatus('Przygotuj się', 'Za chwilę zobaczysz sekwencję.', 'info');
       await timers.sleep(900);
-      shell.setStatus(v.mode === 'grow'
-        ? 'Patrz uważnie… (sekwencja: ' + lenLabel(shownLen) + ')'
-        : 'Patrz uważnie…', 'info');
+      shell.setStatus('Patrz uważnie', 'Sekwencja: ' + lenLabel(shownLen) + '.', 'info');
       for (var i = 0; i < shownLen; i++) {
         flash(seq[i], tempo.on);
         await timers.sleep(tempo.on + tempo.gap);
@@ -192,11 +190,12 @@
     }
 
     function inputStatus() {
-      var how = v.order === 'reverse' ? 'od końca (od ostatniego do pierwszego)' : 'w tej samej kolejności';
+      var reverse = v.order === 'reverse';
       if (v.check === 'end') {
-        shell.setStatus('Twoja kolej — wskaż ' + lenLabel(shownLen) + ' ' + how + '. Wskazano: ' + answer.length + ' z ' + shownLen + '.', 'go');
+        shell.setStatus('Twoja kolej', (reverse ? 'Wskaż elementy od końca: ' : 'Wskaż elementy: ') +
+          answer.length + ' z ' + shownLen + '.', 'go');
       } else {
-        shell.setStatus('Twoja kolej — powtórz ' + lenLabel(shownLen) + ' ' + how + '.', 'go');
+        shell.setStatus('Twoja kolej', 'Powtórz ' + lenLabel(shownLen) + (reverse ? ' od końca.' : '.'), 'go');
       }
     }
 
@@ -230,7 +229,7 @@
       phase = 'result';
       setPadsEnabled(false);
       MG.audio.error();
-      shell.setStatus('To nie ta kolejność. Możesz obejrzeć ten sam wzór jeszcze raz albo zacząć nowy.', 'warn');
+      shell.setStatus('Spróbuj ponownie', 'Obejrzyj tę samą sekwencję lub zacznij nową.', 'warn');
       renderActions('fail');
     }
 
@@ -239,7 +238,7 @@
       setPadsEnabled(false);
       if (v.mode === 'grow' && shownLen < seq.length) {
         MG.audio.success();
-        shell.setStatus('Poprawnie! Sekwencja wydłuża się o jeden element…', 'ok');
+        shell.setStatus('Poprawnie', 'Sekwencja wydłuża się o jeden element.', 'ok');
         renderActions();
         await timers.sleep(1300);
         shownLen++;
@@ -248,10 +247,10 @@
       }
       MG.audio.success();
       if (v.mode === 'grow') {
-        shell.setStatus('Zadanie ukończone — powtórzono całą sekwencję (' + lenLabel(shownLen) + ').', 'ok');
+        shell.setStatus('Zadanie ukończone', 'Powtórzono całą sekwencję (' + lenLabel(shownLen) + ').', 'ok');
         renderActions('done');
       } else {
-        shell.setStatus('Poprawnie! Możesz przejść do następnej sekwencji.', 'ok');
+        shell.setStatus('Poprawnie', 'Możesz zacząć nową sekwencję.', 'ok');
         renderActions('done');
       }
     }
@@ -303,7 +302,7 @@
     // Stan początkowy
     newSequence();
     setPadsEnabled(false);
-    shell.setStatus('Dotknij „Start”, aby zobaczyć sekwencję.', 'info');
+    shell.setStatus('Nowa sekwencja', 'Dotknij „Start”, aby ją zobaczyć.', 'info');
     renderActions();
 
     return {
