@@ -97,21 +97,35 @@ async function chooseOption(page, settingLabel, optionLabel) {
     }
   });
 
-  // Rejestr wszystkich komunikatów (nagłówek + podtytuł) wyświetlonych w trakcie testu —
-  // później każdy z nich jest sprawdzany na ekranach o szerokości 320, 360, 393 i 430 px
+  // Rejestr wszystkich komunikatów (nagłówek + podtytuł) i zestawów przycisków pod planszą
+  // wyświetlonych w trakcie testu — później każdy z nich jest sprawdzany na ekranach
+  // o szerokości 320, 360, 393 i 430 px
   const seenStatus = new Map();
+  const seenActions = new Map();   // id gry → Map(klucz → lista napisów)
   await context.exposeFunction('__recordStatus', (title, detail, tone) => {
     if (title || detail) seenStatus.set(title + '\u0000' + detail, { title, detail, tone });
   });
+  await context.exposeFunction('__recordActions', (game, labels) => {
+    if (!game || !labels.length) return;
+    if (!seenActions.has(game)) seenActions.set(game, new Map());
+    seenActions.get(game).set(labels.join('|'), labels);
+  });
   await context.addInitScript(() => {
-    let last = '';
+    let last = '', lastActions = '';
     new MutationObserver(() => {
       const s = document.querySelector('.status');
       if (!s) return;
       const t = s.querySelector('.status-title').textContent, d = s.querySelector('.status-detail').textContent;
-      if (t + '|' + d === last) return;
-      last = t + '|' + d;
-      window.__recordStatus(t, d, s.dataset.tone);
+      if (t + '|' + d !== last) {
+        last = t + '|' + d;
+        window.__recordStatus(t, d, s.dataset.tone);
+      }
+      const labels = [...document.querySelectorAll('.actions button')].map((b) => b.textContent);
+      const game = location.hash.replace('#/', '');
+      if (game + '|' + labels.join('|') !== lastActions) {
+        lastActions = game + '|' + labels.join('|');
+        window.__recordActions(game, labels);
+      }
     }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-tone'] });
   });
 
@@ -561,6 +575,34 @@ async function chooseOption(page, settingLabel, optionLabel) {
         check(width + 'px: ' + id + ' — wszystkie komunikaty (' + messages.length + ') mieszczą się w polu',
           r.bad.length === 0 && r.still && r.titleFont === 17 && r.detailFont === 14.5,
           JSON.stringify({ still: r.still, titleFont: r.titleFont, detailFont: r.detailFont, bad: r.bad.slice(0, 5) }));
+
+        // Każdy zestaw przycisków zarejestrowany w tej grze: napisy mieszczą się w przyciskach
+        // (najwyżej 2 linie, bez obcinania), rząd przycisków ma zawsze tę samą wysokość,
+        // plansza się nie przesuwa, a przyciski są widoczne bez przewijania
+        const sets = [...(seenActions.get(id) || new Map()).values()];
+        const ra = await wp.evaluate((sets) => {
+          const bad = [], geo = new Set();
+          let bottom = 0;
+          for (const labels of sets) {
+            MG.app.current.shell.setActions(labels.map((label) => ({ label })));
+            const a = document.querySelector('.actions');
+            for (const b of a.querySelectorAll('button')) {
+              // Linie tekstu i jego obrys (Range) wobec wnętrza przycisku
+              const range = document.createRange();
+              range.selectNodeContents(b);
+              const lines = new Set([...range.getClientRects()].map((x) => Math.round(x.top))).size;
+              const tr = range.getBoundingClientRect(), br = b.getBoundingClientRect();
+              if (lines > 2 || tr.left < br.left || tr.right > br.right || tr.top < br.top || tr.bottom > br.bottom) {
+                bad.push(b.textContent + ' (' + lines + ' l.)');
+              }
+            }
+            geo.add([Math.round(a.getBoundingClientRect().height), Math.round(document.querySelector('.board').getBoundingClientRect().top)].join(','));
+            bottom = Math.max(bottom, a.getBoundingClientRect().bottom);
+          }
+          return { bad, still: geo.size === 1, geo: [...geo], visible: bottom <= innerHeight + 1 };
+        }, sets);
+        check(width + 'px: ' + id + ' — przyciski (' + sets.length + ' zestawy) o stałej wysokości, napisy się mieszczą',
+          sets.length > 0 && ra.bad.length === 0 && ra.still && ra.visible, JSON.stringify(ra));
         if (width === 320) await wp.screenshot({ path: path.join(SHOTS, 'w320-' + id + '.png') });
       }
       await ctx.close();

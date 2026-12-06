@@ -101,6 +101,10 @@
   text-underline-offset: 4px;
 }
 
+/* Wynik: klawiatura schowana, pole wyniku wypełnia całą planszę (wysokość planszy ustala JS) */
+.nm-board.is-result .nm-keypad { display: none; }
+.nm-board.is-result .nm-display { flex: 1 1 auto; }
+
 /* Klawiatura ekranowa 3 × 4 */
 .nm-keypad {
   display: grid;

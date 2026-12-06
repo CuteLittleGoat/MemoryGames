@@ -353,6 +353,7 @@ Liczy się każda cyfra na swoim miejscu, także **zero na początku** (np. „0
 ### Po sprawdzeniu
 
 - **Poprawnie:** **Dłuższy ciąg (+1)** — następny ciąg będzie o jedną cyfrę dłuższy; **Nowy ciąg** — ta sama długość.
+- Po sprawdzeniu klawiatura chowa się, a wynik zajmuje jej miejsce (nowy pokaz przywraca klawiaturę).
 - **Niepoprawnie:** widać **Oryginał** i **Twoją odpowiedź** jedna pod drugą (w tych samych grupach); cyfry różniące się są pomarańczowe i podkreślone. Wybierz **Pokaż ten sam ponownie** albo **Nowy ciąg**.
 
 ### Ustawienia

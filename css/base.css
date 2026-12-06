@@ -32,7 +32,7 @@
    * po pasku górnym, komunikacie i przyciskach. Dolna granica 250px — na bardzo niskich
    * ekranach (telefon poziomo) strona po prostu się przewija.
    */
-  --chrome-h: 296px;
+  --chrome-h: 300px;
   --board-size: max(250px, min(94vw, calc(100vh - var(--chrome-h)), 560px));
 }
 @supports (height: 100dvh) {
@@ -325,7 +325,19 @@ a { color: var(--accent); }
   padding: 0 12px;
   justify-content: center;
 }
-.actions .btn { flex: 1 1 140px; max-width: 320px; }
+/* Stała wysokość przycisku (52 px) mieści napis w 2 liniach — zawinięcie dłuższego napisu
+   nie zmienia wysokości rzędu, więc plansza się nie przesuwa. Zestaw 3 przycisków mieści się
+   w jednym rzędzie także na wąskich ekranach (np. Simon „po całej sekwencji”, Flow Free). */
+.actions .btn {
+  flex: 1 1 140px;
+  max-width: 320px;
+  height: 52px;
+  min-height: 0;
+  padding: 4px 10px;
+  line-height: 1.2;
+  overflow: hidden;
+}
+.actions:has(> .btn:nth-child(3):last-child) .btn { flex-basis: 80px; }
 .actions:empty { display: none; }
 
 /* Siatka pól — wspólna dla wielu gier (kwadratowa plansza n × n) */

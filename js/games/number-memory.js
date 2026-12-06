@@ -212,8 +212,17 @@
 
     function typedText() { return answer.join(''); }
 
+    // Widok wyniku: nieaktywna klawiatura jest chowana, a pole wyniku zajmuje jej miejsce —
+    // plansza zachowuje dotychczasową wysokość (nic się nie przesuwa), a długie porównanie
+    // (2 × 20 cyfr) mieści się bez wypychania przycisków poza ekran
+    function setResultView(on) {
+      board.style.minHeight = on ? board.offsetHeight + 'px' : '';
+      board.classList.toggle('is-result', on);
+    }
+
     async function present() {
       phase = 'showing';
+      setResultView(false);
       setKeypad(false);
       renderActions();
       showText('', 'nm-blank');
@@ -316,6 +325,7 @@
       }
       phase = 'result';
       setKeypad(false);
+      setResultView(true);
       var exp = expected();
       if (typed === exp) {
         MG.audio.success();

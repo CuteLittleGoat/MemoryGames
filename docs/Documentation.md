@@ -84,7 +84,7 @@ CSS: `css/base.css`, potem `css/games/*.css`.
 | `--radius` / `--radius-sm` | `16px` / `10px` | zaokrąglenia |
 | `--font` | `system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif` | czcionka (na Androidzie Roboto) |
 | `--mono` | `"Roboto Mono", "Noto Sans Mono", ui-monospace, …` | cyfry w Number Memory |
-| `--chrome-h` | `296px` | szacowana wysokość elementów ekranu gry poza planszą (w tym pola komunikatu 74 px) |
+| `--chrome-h` | `300px` | szacowana wysokość elementów ekranu gry poza planszą (w tym pola komunikatu 74 px) |
 | `--board-size` | `max(250px, min(94vw, calc(100dvh - var(--chrome-h)), 560px))` | bok kwadratowej planszy |
 
 `--board-size` jest liczone najpierw z `100vh`, a w `@supports (height: 100dvh)` z `100dvh` (uwzględnia chowający się pasek adresu Chrome). Bezpieczne obszary: `env(safe-area-inset-top/bottom)` (`viewport-fit=cover`).
@@ -92,7 +92,7 @@ CSS: `css/base.css`, potem `css/games/*.css`.
 ### 3.2. Typografia i elementy
 
 - Bazowy font 16 px; tytuł menu 24 px/750; tytuł gry 19 px/750; komunikat: nagłówek 17 px/700, podtytuł 14,5 px; przyciski 15 px/600.
-- `.btn`: min. wysokość 48 px, promień 14 px; `.btn-primary` — tło `--accent`, tekst `--accent-ink`. `:active` — `scale(.97)`.
+- `.btn`: min. wysokość 48 px, promień 14 px (przyciski pod planszą — stała wysokość 52 px, patrz 3.3); `.btn-primary` — tło `--accent`, tekst `--accent-ink`. `:active` — `scale(.97)`.
 - `.icon-btn`: 48 × 48 px, okrągły; ikony SVG kreskowe 24 px (`stroke: currentColor`, grubość 2).
 - `.mute-btn.is-on` (dźwięk włączony): kolor `--accent`, tło `rgba(124,156,255,.14)`.
 - `.chip` (opcje ustawień): min. 44 px wysokości; aktywny — tło `--accent`.
@@ -108,6 +108,7 @@ CSS: `css/base.css`, potem `css/games/*.css`.
 - `.app`: maks. 720 px szerokości, wyśrodkowana.
 - Menu: lista kart w 1 kolumnie; od 560 px — 2 kolumny.
 - Ekran gry: kolumna flex na pełną wysokość (`100dvh`): pasek górny (56 px) → pasek ustawień (44 px) → komunikat → `.board-wrap` (flex: 1, plansza wyśrodkowana) → `.actions` (przyciski flex-wrap, `flex: 1 1 140px`, maks. 320 px).
+- Przyciski pod planszą (`.actions .btn`) mają **stałą wysokość 52 px** (wypełnienie 4/10 px, `line-height 1.2`), która mieści napis w 2 liniach — zawinięcie dłuższego napisu (np. „Pokaż ten sam wzór” przy 320 px) nie zmienia wysokości rzędu, więc plansza się nie przesuwa. Zestaw dokładnie 3 przycisków (`.actions:has(> .btn:nth-child(3):last-child)`) dostaje `flex-basis: 80px` i mieści się w jednym rzędzie także przy 320 px (Simon „po całej sekwencji”, Flow Free); 4 przyciski (Lights Out) zawsze tworzą 2 rzędy. W każdej grze liczba rzędów jest więc stała we wszystkich fazach.
 - Modal: wyśrodkowany, maks. 560 px; panel ustawień (`.modal-sheet`) na ekranach < 600 px wysuwa się od dołu (`:has()` na backdropie), maks. 88 dvh.
 - `.grid` + `.cell`: siatka `repeat(var(--cols), 1fr)`, odstęp `--grid-gap` (8/6/4 px zależnie od rozmiaru), pola `aspect-ratio: 1`.
 - Memory (prostokątne plansze): szerokość `min(94vw, 560px, (100dvh − chrome) · cols / rows)`, więc 6 × 8 mieści się w pionie.
@@ -323,6 +324,7 @@ Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu 
 - **Wpisywanie:** własna klawiatura 3 × 4 (`1–9`, `⌫`, `0`, `Wyczyść`) + obsługa klawiatury fizycznej (`keydown`: cyfry, Backspace, Enter, strzałki ←/→ przesuwają kursor; usuwana w `destroy`). Odpowiedź to tablica `answer` (`''` = puste pole) i kursor `pos` (`length` = brak kursora). Cyfra trafia na `pos`, potem kursor przechodzi do `firstEmpty(pos + 1)` (pierwsze puste pole za kursorem, potem od początku). Pola odpowiedzi to przyciski `.nm-slot`: dotknięcie ustawia `pos` na tym polu (ponowne dotknięcie tego samego — powrót do `firstEmpty(0)`); jeśli pole jest wypełnione, kolejna cyfra je zastępuje bez ruszania pozostałych (komunikat „Popraw cyfrę”). `⌫`: wypełnione pole pod kursorem → czyści je; puste → czyści ostatnią wypełnioną pozycję przed kursorem i przenosi tam kursor. Brak automatycznego zatwierdzania.
 - **Sprawdzenie:** niepełna odpowiedź (puste pola, także w środku) → komunikat o liczbie brakujących cyfr (bez oceny); pełna → porównanie z `expected()` (odwrócony ciąg w trybie „Wstecz”). Błąd → dwa wiersze (oryginał i odpowiedź) z pozycjami różniącymi się w klasie `diff`.
 - **+1 cyfra:** `values.length++`, `setWidthVar()` i aktualizacja paska ustawień (zmiana trafia do pamięci sesji).
+- **Widok wyniku:** po „Sprawdź” (`setResultView(true)`) plansza dostaje `min-height` równe bieżącej wysokości i klasę `is-result`: nieaktywna klawiatura jest ukryta, a pole wyniku (`flex: 1`) zajmuje jej miejsce. Wysokość planszy się nie zmienia, a porównanie 2 × 20 cyfr mieści się bez wypychania przycisków poza ekran. Nowy pokaz (`present`) przywraca klawiaturę.
 - **Instancja (dla testów):** `digits`, `answer` (wpisane cyfry jako tekst), `cursor`, `phase`.
 - **CSS:** rozmiar cyfr `min(60px, 84vw / (chars · 0,72), 88px / lines)` — ostatni składnik mieści wszystkie wiersze we wnętrzu pola o wysokości 132 px (np. 3 wiersze przy 20 cyfrach w grupach), więc przyciski nie wypadają poza ekran; odstęp między grupami 0,5 em. Pola odpowiedzi `min(40px, 82vw/chars − 5px, (102px − (lines − 1)·6px) / (lines · 1,3))`, odstęp w grupie 5 px, między grupami 12 px; `::after` z `inset: -3px` poszerza strefę dotyku na odstępy. Pole z kursorem: `.current` (jaśniejsze tło); wypełnione z kursorem (poprawa): dodatkowo obwódka `--accent`.
 
@@ -357,7 +359,7 @@ Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu 
 - Flow Free z prawdziwymi zdarzeniami dotyku (`Input.dispatchTouchEvent` przez CDP; punkty dotyku z jawnym `id: 1`) — rozwiązanie na 4 poziomach, blokadę cudzej trasy i działanie „Cofnij” tuż po szybkim przeciągnięciu (regresja zabezpieczenia z 4.4);
 - automatyczną aktualizację (serwer testowy zmienia `Last-Modified`, powrót do aplikacji symulowany zdarzeniem `visibilitychange`): brak przeładowania bez nowej wersji i w trakcie gry, przeładowanie po powrocie do menu i od razu w menu;
 - ekran 360 × 740: brak poziomego przewijania i widoczność przycisków bez przewijania;
-- komunikaty przy szerokościach 320, 360, 393 i 430 px: test rejestruje (przez `MutationObserver` i `exposeFunction`) każdy komunikat wyświetlony podczas przechodzenia gier i dokłada najdłuższe warianty z maksymalnymi wartościami dynamicznymi (np. „Wskaż elementy od końca: 15 z 16.”, „Zaznacz pola ze wzoru: 47 z 48.”) oraz komunikat z samym nagłówkiem. W każdej grze i przy każdej szerokości sprawdza: nagłówek w 1 wierszu, podtytuł w najwyżej 2 wierszach, tekst w całości wewnątrz pola i bez poziomego wylewania, wyśrodkowanie samego nagłówka, stałe rozmiary liter (17 / 14,5 px) oraz niezmienną wysokość pola i położenie planszy i przycisków;
+- komunikaty i przyciski przy szerokościach 320, 360, 393 i 430 px: test rejestruje (przez `MutationObserver` i `exposeFunction`) każdy komunikat i każdy zestaw przycisków wyświetlony podczas przechodzenia gier i dokłada najdłuższe warianty z maksymalnymi wartościami dynamicznymi (np. „Wskaż elementy od końca: 15 z 16.”, „Zaznacz pola ze wzoru: 47 z 48.”) oraz komunikat z samym nagłówkiem. W każdej grze i przy każdej szerokości sprawdza: nagłówek w 1 wierszu, podtytuł w najwyżej 2 wierszach, tekst w całości wewnątrz pola i bez poziomego wylewania, wyśrodkowanie samego nagłówka, stałe rozmiary liter (17 / 14,5 px) oraz niezmienną wysokość pola i położenie planszy i przycisków. Każdy zarejestrowany zestaw przycisków gry jest wstawiany przez `shell.setActions`: napis w najwyżej 2 liniach i w całości wewnątrz przycisku (pomiar przez `Range`), stała wysokość rzędu i położenie planszy dla wszystkich zestawów, przyciski widoczne bez przewijania;
 - brak błędów w konsoli.
 
 Zrzuty ekranu: `tests/screenshots/` (ignorowane przez git). Wynik: lista PASS/FAIL i kod wyjścia 0/1.
