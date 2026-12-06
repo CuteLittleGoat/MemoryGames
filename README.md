@@ -1,6 +1,6 @@
 # Gry Pamięciowe — instrukcja użytkownika
 
-Zestaw ośmiu spokojnych gier, które ćwiczą pamięć, koncentrację, spostrzegawczość i logiczne myślenie. Aplikacja działa w przeglądarce telefonu (przede wszystkim Chrome na Androidzie) i jest w całości po polsku.
+Zestaw dziewięciu spokojnych gier, które ćwiczą pamięć, koncentrację, spostrzegawczość i logiczne myślenie. Aplikacja działa w przeglądarce telefonu (przede wszystkim Chrome na Androidzie) i jest w całości po polsku.
 
 **Najważniejsze zasady całej aplikacji:**
 
@@ -26,7 +26,8 @@ Zestaw ośmiu spokojnych gier, które ćwiczą pamięć, koncentrację, spostrze
 9. [Odd One Out — znajdź inny element](#9-odd-one-out--znajdź-inny-element)
 10. [Number Memory — zapamiętywanie cyfr](#10-number-memory--zapamiętywanie-cyfr)
 11. [Flow Free — łączenie par punktów](#11-flow-free--łączenie-par-punktów)
-12. [Typowe sytuacje i rozwiązywanie problemów](#12-typowe-sytuacje-i-rozwiązywanie-problemów)
+12. [Water Sort — sortowanie kolorów](#12-water-sort--sortowanie-kolorów)
+13. [Typowe sytuacje i rozwiązywanie problemów](#13-typowe-sytuacje-i-rozwiązywanie-problemów)
 
 ---
 
@@ -71,7 +72,7 @@ Menu główne to pierwszy ekran po uruchomieniu.
 
 - **Tytuł „Gry Pamięciowe”** u góry.
 - **Przycisk z głośnikiem** (prawy górny róg) — włącza i wyłącza dźwięk (patrz [3.2](#32-przycisk-dźwięku-wycisz)).
-- **Lista ośmiu gier.** Każda pozycja ma ikonę, angielską nazwę gry, polski podtytuł i jednozdaniowy opis.
+- **Lista dziewięciu gier.** Każda pozycja ma ikonę, angielską nazwę gry, polski podtytuł i jednozdaniowy opis.
 
 **Dotknij wybranej gry**, aby ją otworzyć. Każda gra startuje na poziomie **Średni** — łatwiejszy lub trudniejszy wybierzesz w panelu ustawień.
 
@@ -401,7 +402,47 @@ Liczy się każda cyfra na swoim miejscu, także **zero na początku** (np. „0
 
 ---
 
-## 12. Typowe sytuacje i rozwiązywanie problemów
+## 12. Water Sort — sortowanie kolorów
+
+**Na czym polega:** (pełna nazwa: Water Sort Puzzle) w fiolkach są warstwy kolorowego płynu, a dwie fiolki są puste. Przelewaj płyn tak, aby **każdy kolor znalazł się w osobnej fiolce**. Kolory się nie mieszają. Każda plansza ma rozwiązanie.
+
+### Jak przelewać
+
+1. Dotknij fiolki, **z której** chcesz przelać — uniesie się i dostanie niebieską ramkę.
+2. Dotknij fiolki, **do której** chcesz przelać.
+3. Ponowne dotknięcie uniesionej fiolki anuluje wybór. Dotknięcie pustej fiolki, gdy żadna nie jest wybrana, nic nie robi.
+
+### Zasady przelewania
+
+- Przelać można tylko do fiolki, która ma **wolne miejsce** i jest **pusta** albo ma **na wierzchu ten sam kolor**. Kolory głębiej nie mają znaczenia.
+- Przelewa się **cała górna warstwa jednego koloru** — tyle, ile zmieści się w fiolce docelowej. Reszta zostaje w źródle.
+- Jeśli ruch jest niemożliwy, plansza się nie zmienia, a komunikat podaje powód („Brak wolnego miejsca…” albo „Kolory górnych warstw są różne.”). Wybrana fiolka pozostaje uniesiona — możesz od razu wskazać inną.
+- Fiolka pełna i jednokolorowa dostaje zieloną ramkę i znaczek ✓ pod spodem (nadal można z niej przelewać).
+- Zadanie jest ukończone, gdy każda niepusta fiolka jest **pełna i jednokolorowa**. Kolejność fiolek nie ma znaczenia.
+
+Pod każdą fiolką jest jej numer — komunikaty i podpowiedzi odwołują się do tych numerów.
+
+### Przyciski
+
+- **Cofnij** — cofa ostatnie przelanie (dowolnie wiele razy, aż do początku). Przywraca dokładnie poprzedni stan.
+- **Podpowiedź** — oznacza fiolki napisami **„z”** i **„do”** i podaje ruch w komunikacie (np. „Przelej z fiolki 3 do fiolki 5.”). Kolejne podpowiedzi prowadzą tą samą drogą aż do rozwiązania. Jeśli z bieżącego układu nie da się już ukończyć zadania, podpowiedź to powie i poda, ile ruchów cofnąć.
+- **Rozpocznij od nowa** — ten sam układ od początku.
+- **Nowe zadanie** — inny układ na tym samym poziomie.
+
+Gdy nie ma już żadnego dozwolonego ruchu, pojawia się komunikat „Brak możliwych ruchów” — cofnij ruch albo rozpocznij od nowa. Niekorzystny ruch to nie błąd: zawsze można go cofnąć.
+
+### Ustawienia
+
+- **Poziomy:** Wprowadzający (3 kolory, niższe fiolki — pojemność 3), Łatwy (4 kolory), **Średni (6 kolorów, domyślny)**, Trudny (8), Zaawansowany (11), Rozszerzony (8 kolorów, wyższe fiolki — pojemność 5). Zawsze są 2 puste fiolki na start.
+- **Liczba kolorów:** od 2 do 12. **Pojemność fiolki:** 3, 4 (klasyczna), 5 lub 6 jednostek. **Puste fiolki na start:** 2 albo 3 (więcej miejsca na przelewanie).
+- **Oznaczenia kolorów:** tylko kolory albo **kolory i symbole** — każdy kolor ma też swój znak (koło, kwadrat, trójkąt, gwiazda…), co ułatwia rozróżnianie podobnych barw.
+- **Wskazywanie możliwych celów:** po wybraniu fiolki przerywaną ramką oznaczane są fiolki, do których można przelać (to tylko zgodność z zasadami — nie ocena, czy ruch jest dobry).
+
+**Wskazówki:** zanim przelejesz, sprawdź, jaki kolor się odsłoni i dokąd go potem przeniesiesz. Pustą fiolkę warto zostawiać na ruch, który naprawdę jej wymaga. Gdy utkniesz — cofnij kilka ruchów i spróbuj innej kolejności.
+
+---
+
+## 13. Typowe sytuacje i rozwiązywanie problemów
 
 | Sytuacja | Co zrobić |
 |---|---|

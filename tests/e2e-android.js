@@ -156,7 +156,7 @@ async function chooseOption(page, settingLabel, optionLabel) {
     /* ===== Menu ===== */
     await page.goto(base);
     await page.waitForSelector('.game-card');
-    check('menu: 8 gier', (await page.$$('.game-card')).length === 8);
+    check('menu: 9 gier', (await page.$$('.game-card')).length === 9);
     check('menu: domyślnie wyciszone', (await page.getAttribute('.mute-btn', 'aria-pressed')) === 'true');
     check('menu: brak poziomego przewijania', await noOverflow(page));
     check('menu: tytuł „Gry Pamięciowe”', (await page.title()) === 'Gry Pamięciowe' && (await page.textContent('h1')) === 'Gry Pamięciowe');
@@ -164,7 +164,7 @@ async function chooseOption(page, settingLabel, optionLabel) {
     check('manifest: nazwa skrótu „Gry Pamięciowe”', manifest.name === 'Gry Pamięciowe' && manifest.short_name === 'Gry Pamięciowe');
     await page.screenshot({ path: path.join(SHOTS, 'menu.png'), fullPage: true });
     // Każda gra startuje na poziomie „Średni” (świeża sesja, przed zmianą ustawień)
-    for (const id of ['simon', 'memory', 'lights-out', 'visual-memory', 'chimp-test', 'odd-one-out', 'number-memory', 'flow-free']) {
+    for (const id of ['simon', 'memory', 'lights-out', 'visual-memory', 'chimp-test', 'odd-one-out', 'number-memory', 'flow-free', 'water-sort']) {
       await openGame(page, base, id);
       const summary = (await page.textContent('.settings-summary')).trim();
       check(id + ': domyślny poziom „Średni”', summary.startsWith('Średni'), summary);
@@ -460,6 +460,147 @@ async function chooseOption(page, settingLabel, optionLabel) {
     }
     await page.screenshot({ path: path.join(SHOTS, 'flow-free.png') });
 
+    /* ===== Water Sort ===== */
+    // Niezależne (napisane w teście) reguły przelewania — do sprawdzenia zachowania gry
+    const wsTop = (t) => { let g = 1; while (g < t.length && t[t.length - 1 - g] === t[t.length - 1]) g++; return g; };
+    const wsLegal = (s, cap, i, j) => i !== j && s[i].length > 0 && s[j].length < cap && (!s[j].length || s[j].slice(-1) === s[i].slice(-1));
+    const wsPour = (s, cap, i, j) => {
+      const n = Math.min(wsTop(s[i]), cap - s[j].length);
+      const r = s.slice(); r[j] = s[j] + s[i].slice(-n); r[i] = s[i].slice(0, -n); return r;
+    };
+    const wsTap = async (i) => { await page.locator('.ws-tube').nth(i).tap(); };
+    const wsState = () => inst(page, 'i.tubes');
+    const wsValues = () => page.evaluate(() => MG.app.current.shell.values);
+    await openGame(page, base, 'water-sort');
+    check('water sort: poziom Średni = 6 kolorów, 8 fiolek', (await page.$$('.ws-tube')).length === 8);
+    // Generator: na każdym poziomie właściwa liczba fiolek i jednostek, 2 puste, nic nie jest
+    // ukończone na starcie, a solver potwierdza istnienie rozwiązania
+    for (const lvl of ['Wprowadzający', 'Łatwy', 'Średni', 'Trudny', 'Zaawansowany', 'Rozszerzony']) {
+      await chooseLevel(page, lvl);
+      const v = await wsValues();
+      let ok = true;
+      for (let k = 0; k < 3; k++) {
+        if (k) await tapButton(page, 'Nowe zadanie');
+        const s = await wsState();
+        const counts = {};
+        s.join('').split('').forEach((c) => { counts[c] = (counts[c] || 0) + 1; });
+        const full = s.filter((t) => t.length === v.capacity && new Set(t).size === 1).length;
+        ok = ok && s.length === v.colors + v.empty && s.filter((t) => !t.length).length === v.empty
+          && Object.keys(counts).length === v.colors && Object.values(counts).every((x) => x === v.capacity)
+          && full === 0 && (await inst(page, 'i.plan()')) !== null;
+      }
+      check('water sort: generator ' + lvl + ' (' + v.colors + ' kol. × ' + v.capacity + ')', ok);
+    }
+
+    // Reguły wyboru i przelewania (Łatwy)
+    await chooseLevel(page, 'Łatwy');
+    let s0 = await wsState();
+    const cap = (await wsValues()).capacity;
+    const emptyIdx = s0.findIndex((t) => !t.length);
+    await wsTap(emptyIdx);
+    check('water sort: pusta fiolka bez źródła nie zaczyna ruchu', (await inst(page, 'i.selected')) === -1 && /pusta/.test(await statusText(page)));
+    await wsTap(0);
+    await wsTap(0);
+    check('water sort: ponowne dotknięcie źródła anuluje wybór', (await inst(page, 'i.selected')) === -1);
+    await wsTap(0);
+    await wsTap(1);   // na starcie fiolka 2 jest pełna
+    check('water sort: pełny cel — bez zmian, źródło zostaje wybrane',
+      JSON.stringify(await wsState()) === JSON.stringify(s0) && (await inst(page, 'i.selected')) === 0 && /Brak wolnego miejsca/.test(await statusText(page)));
+    await wsTap(emptyIdx);
+    let s1 = await wsState();
+    check('water sort: przelanie maksymalnej górnej grupy do pustej fiolki', JSON.stringify(s1) === JSON.stringify(wsPour(s0, cap, 0, emptyIdx)) && (await inst(page, 'i.selected')) === -1);
+    // Niezgodny kolor na wierzchu
+    let pair = null;
+    for (let i = 0; i < s1.length && !pair; i++) for (let j = 0; j < s1.length && !pair; j++) {
+      if (i !== j && s1[i].length && s1[j].length && s1[j].length < cap && s1[j].slice(-1) !== s1[i].slice(-1)) pair = [i, j];
+    }
+    if (pair) {
+      await wsTap(pair[0]); await wsTap(pair[1]);
+      check('water sort: różne kolory na wierzchu — bez zmian, neutralna informacja',
+        JSON.stringify(await wsState()) === JSON.stringify(s1) && (await inst(page, 'i.selected')) === pair[0]
+        && /Kolory górnych warstw są różne/.test(await statusText(page)) && (await statusTone(page)) === 'info');
+      await wsTap(pair[0]);
+    }
+    // Cofanie i ponowny start
+    const legalMoves = (s) => { const m = []; for (let i = 0; i < s.length; i++) for (let j = 0; j < s.length; j++) if (wsLegal(s, cap, i, j)) m.push([i, j]); return m; };
+    const mv = legalMoves(s1)[0];
+    await wsTap(mv[0]); await wsTap(mv[1]);
+    const s2 = await wsState();
+    await tapButton(page, 'Cofnij');
+    check('water sort: cofnij przywraca dokładny stan', JSON.stringify(await wsState()) === JSON.stringify(s1));
+    await tapButton(page, 'Cofnij');
+    check('water sort: cofanie do stanu początkowego', JSON.stringify(await wsState()) === JSON.stringify(s0));
+    await wsTap(mv[0] === 0 ? 1 : 0);
+    await wsTap(emptyIdx);
+    await tapButton(page, 'Rozpocznij od nowa');
+    check('water sort: rozpocznij od nowa = ten sam układ', JSON.stringify(await wsState()) === JSON.stringify(await inst(page, 'i.initial')) && JSON.stringify(await wsState()) === JSON.stringify(s0));
+    check('water sort: ruch po cofnięciu i ponownym starcie zgodny z regułą', JSON.stringify(s2) === JSON.stringify(wsPour(s1, cap, mv[0], mv[1])));
+
+    // Rozwiązanie wyłącznie według podpowiedzi
+    let guard = 0;
+    while (!(await inst(page, 'i.solved')) && guard++ < 80) {
+      await tapButton(page, 'Podpowiedź');
+      const h = await inst(page, 'i.hint');
+      if (!h || (await page.$$('.ws-tube.hint-from')).length !== 1 || (await page.$$('.ws-tube.hint-to')).length !== 1) break;
+      await wsTap(h[0]); await wsTap(h[1]);
+    }
+    check('water sort: rozwiązanie według podpowiedzi → ukończone', (await inst(page, 'i.solved')) && /Zadanie ukończone/.test(await statusText(page))
+      && (await statusTone(page)) === 'ok' && (await page.$$('.ws-tube.done')).length === 4);
+    await page.screenshot({ path: path.join(SHOTS, 'water-sort-solved.png') });
+    check('water sort: po ukończeniu fiolki są zablokowane', await page.$$eval('.ws-tube', (ts) => ts.every((t) => t.disabled)));
+
+    // Sytuacja bez wyjścia: losowe legalne ruchy (wyliczone w teście) aż solver gry stwierdzi
+    // brak rozwiązania; podpowiedź mówi, ile ruchów cofnąć
+    await chooseLevel(page, 'Średni');
+    let deadFound = false;
+    for (let attempt = 0; attempt < 8 && !deadFound; attempt++) {
+      if (attempt) await tapButton(page, 'Nowe zadanie');
+      const seq = await page.evaluate(() => {
+        const L = MG.games.find((g) => g.id === 'water-sort').logic;
+        const cap = MG.app.current.shell.values.capacity;
+        let s = MG.app.current.instance.tubes;
+        const moves = [];
+        for (let step = 0; step < 40; step++) {
+          const ms = [];
+          for (let i = 0; i < s.length; i++) for (let j = 0; j < s.length; j++) if (i !== j && L.check(s, cap, i, j).ok) ms.push([i, j]);
+          if (!ms.length) break;
+          const m = ms[Math.floor(Math.random() * ms.length)];
+          s = L.apply(s, m[0], m[1], L.check(s, cap, m[0], m[1]).n);
+          moves.push(m);
+          if (L.solve(s, cap, 150000).exhausted) return moves;
+        }
+        return null;
+      });
+      if (!seq) continue;
+      for (const [i, j] of seq) { await wsTap(i); await wsTap(j); }
+      if (await inst(page, 'i.solved')) continue;
+      await tapButton(page, 'Podpowiedź');
+      const st = await statusText(page);
+      const m = /Cofnij (\d+) ruch/.exec(st);
+      if (!/Bez wyjścia/.test(st) || !m) { check('water sort: brak rozwiązania wykryty', false, st); break; }
+      const back = +m[1];
+      for (let k = 0; k < back - 1; k++) await tapButton(page, 'Cofnij');
+      const stillDead = (await inst(page, 'i.plan()')) === null;
+      await tapButton(page, 'Cofnij');
+      const solvable = (await inst(page, 'i.plan()')) !== null;
+      check('water sort: „bez wyjścia” + liczba ruchów do cofnięcia (' + back + ')', stillDead && solvable);
+      deadFound = true;
+    }
+    if (!deadFound) check('water sort: znaleziono sytuację bez wyjścia do sprawdzenia', false);
+
+    // Opcje: symbole na kolorach i wskazywanie możliwych celów
+    await chooseOption(page, 'Oznaczenia kolorów', 'Kolory i symbole');
+    s0 = await wsState();
+    check('water sort: symbol na każdej jednostce płynu', (await page.$$('.ws-unit .ws-sym')).length === s0.join('').length);
+    await chooseOption(page, 'Wskazywanie możliwych celów', 'Tak');
+    s0 = await wsState();
+    await wsTap(0);
+    const legal0 = s0.map((t, j) => (wsLegal(s0, cap, 0, j) ? j : -1)).filter((j) => j >= 0);
+    const shownTargets = await page.$$eval('.ws-tube', (ts) => ts.map((t, j) => (t.classList.contains('can-drop') ? j : -1)).filter((j) => j >= 0));
+    check('water sort: wskazane możliwe cele = dozwolone ruchy', legal0.length > 0 && JSON.stringify(shownTargets) === JSON.stringify(legal0), JSON.stringify({ shownTargets, legal0 }));
+    await page.screenshot({ path: path.join(SHOTS, 'water-sort.png') });
+    await wsTap(0);
+
     /* ===== Aktualizacja po nowym wdrożeniu ===== */
     // Powrót do aplikacji (visibilitychange) po wdrożeniu nowej wersji: w menu — przeładowanie
     // od razu; w trakcie gry — dopiero po powrocie do menu; bez nowej wersji — nic się nie dzieje.
@@ -492,7 +633,7 @@ async function chooseOption(page, settingLabel, optionLabel) {
     /* ===== Mały ekran (360 × 740) ===== */
     const small = await browser.newContext({ ...devices['Galaxy S9+'], viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
     const sp = await small.newPage();
-    for (const id of ['', 'simon', 'memory', 'lights-out', 'visual-memory', 'chimp-test', 'odd-one-out', 'number-memory', 'flow-free']) {
+    for (const id of ['', 'simon', 'memory', 'lights-out', 'visual-memory', 'chimp-test', 'odd-one-out', 'number-memory', 'flow-free', 'water-sort']) {
       await sp.goto(base + '#/' + id);
       await sp.waitForTimeout(150);
       const ok = await noOverflow(sp);
@@ -533,6 +674,14 @@ async function chooseOption(page, settingLabel, optionLabel) {
       ['Brakuje 19 cyfr', 'Uzupełnij odpowiedź i dotknij „Sprawdź”.'],
       ['Połącz pary kolorów', 'Połączono 11 z 12 par.'],
       ['Wypełnij wszystkie pola', 'Wszystkie pary są połączone.'],
+      ['Wybrano fiolkę 15', 'Wskaż fiolkę docelową lub dotknij tej samej, aby anulować.'],
+      ['Ruch niemożliwy', 'Brak wolnego miejsca w fiolce 15.'],
+      ['Podpowiedź', 'Przelej z fiolki 15 do fiolki 14.'],
+      ['Kolor posortowany', 'Fiolka 15 zawiera już cały kolor.'],
+      ['Bez wyjścia', 'Z tego układu nie da się ukończyć zadania. Cofnij 25 ruchów.'],
+      ['Bez wyjścia', 'Z tego układu nie da się ukończyć zadania. Rozpocznij od nowa.'],
+      ['Brak podpowiedzi', 'Nie udało się jej znaleźć. Spróbuj cofnąć kilka ruchów.'],
+      ['Brak możliwych ruchów', 'Cofnij ruch lub rozpocznij od nowa.'],
       ['Poprawnie', '']
     ].map(([title, detail]) => ({ title, detail, tone: 'info' }));
     const messages = [...seenStatus.values(), ...worst];
@@ -540,7 +689,7 @@ async function chooseOption(page, settingLabel, optionLabel) {
     for (const width of [320, 360, 393, 430]) {
       const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width, height: 760 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
       const wp = await ctx.newPage();
-      for (const id of ['simon', 'memory', 'lights-out', 'visual-memory', 'chimp-test', 'odd-one-out', 'number-memory', 'flow-free']) {
+      for (const id of ['simon', 'memory', 'lights-out', 'visual-memory', 'chimp-test', 'odd-one-out', 'number-memory', 'flow-free', 'water-sort']) {
         await wp.goto(base + '#/' + id);
         await wp.waitForSelector('.game-screen');
         await wp.waitForTimeout(100);

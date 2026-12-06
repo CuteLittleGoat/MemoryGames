@@ -1,6 +1,6 @@
 # Dokumentacja techniczna — Gry Pamięciowe
 
-Dokument opisuje aktualną budowę aplikacji w stopniu pozwalającym odtworzyć ją 1:1. Instrukcja dla użytkownika znajduje się w `README.md` w katalogu głównym, a opis mechanik gier (specyfikacja projektowa) — w `Gry_pamieciowe_i_logiczne_dokumentacja.md`.
+Dokument opisuje aktualną budowę aplikacji w stopniu pozwalającym odtworzyć ją 1:1. Instrukcja dla użytkownika znajduje się w `README.md` w katalogu głównym, a opis mechanik gier (specyfikacja projektowa) — w `Gry_pamieciowe_i_logiczne_dokumentacja.md` i `Water_Sort_Puzzle_dokumentacja.md`.
 
 ---
 
@@ -28,6 +28,7 @@ Dokument opisuje aktualną budowę aplikacji w stopniu pozwalającym odtworzyć 
 ├── AGENTS.md                       # Instrukcje dla agentów AI (nie modyfikować)
 ├── README.md                       # Instrukcja użytkownika
 ├── Gry_pamieciowe_i_logiczne_dokumentacja.md   # Specyfikacja mechanik gier
+├── Water_Sort_Puzzle_dokumentacja.md           # Specyfikacja gry Water Sort
 ├── assets/icons/
 │   ├── icon.svg                    # Ikona wektorowa (favicon, manifest)
 │   ├── icon-192.png, icon-512.png  # Ikony PNG (manifest, apple-touch-icon)
@@ -41,13 +42,13 @@ Dokument opisuje aktualną budowę aplikacji w stopniu pozwalającym odtworzyć 
 │   │   ├── shapes.js               # Kształty SVG (symbole uzupełniające kolor)
 │   │   ├── audio.js                # Dźwięk (Web Audio), domyślnie wyciszony
 │   │   └── ui.js                   # Budowanie DOM, ikony, modal, panel ustawień, ekran gry, toast, przycisk wyciszenia
-│   ├── games/<id>.js               # Logika 8 gier (każda rejestruje się przez MG.registerGame)
+│   ├── games/<id>.js               # Logika 9 gier (każda rejestruje się przez MG.registerGame)
 │   └── app.js                      # Menu, routing (#/id), uruchamianie gier, rejestracja SW
 ├── docs/Documentation.md           # Ten dokument
 └── tests/e2e-android.js            # Test automatyczny w emulacji Androida (Playwright)
 ```
 
-Identyfikatory gier (`<id>`): `simon`, `memory`, `lights-out`, `visual-memory`, `chimp-test`, `odd-one-out`, `number-memory`, `flow-free`.
+Identyfikatory gier (`<id>`): `simon`, `memory`, `lights-out`, `visual-memory`, `chimp-test`, `odd-one-out`, `number-memory`, `flow-free`, `water-sort`.
 
 ### 2.1. Kolejność ładowania (index.html)
 
@@ -344,19 +345,37 @@ Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu 
 - **Ukończenie:** para połączona ⇔ trasa zaczyna się w jednym i kończy w drugim punkcie pary. Klasyczny: wszystkie połączone i wszystkie pola zajęte; uproszczony: wszystkie połączone. Komunikat pośredni: „Wszystkie pary są połączone. Wypełnij pozostałe pola.”
 - **Rysowanie (SVG, pole = 100 jednostek):** prostokąty pól (`fill="#1a2450"` lub kolor trasy z `fill-opacity: .22` — jako atrybuty, bo reguła CSS `fill` nadpisałaby je), `polyline` tras (grubość 34, zaokrąglone), punkty (r = 34) z numerem pary (36 px, `#10162b`); połączone punkty mają białą obwódkę. 12 kolorów: `#ef5350, #3f8cff, #35c46a, #f6c636, #ff8a3d, #27c9cf, #ff6fae, #a66bff, #c48a5a, #e8ecf8, #a8e05f, #8f9bb3`.
 
+### 6.9. Water Sort (`water-sort.js`)
+
+Specyfikacja: `Water_Sort_Puzzle_dokumentacja.md` (wariant klasyczny). Nazwa w menu „Water Sort” (pełna „Water Sort Puzzle” nie mieści się w nagłówku ekranu gry przy szerokości 320 px), podtytuł „Sortowanie kolorów”, akcent `#4fc3f7`.
+
+- **Reguły:** fiolki mają stałe miejsca i jednakową pojemność `cap`; każdego koloru jest dokładnie `cap` jednostek; na starcie 2 lub 3 puste fiolki. Ruch = wybór źródła, potem celu. Cel musi mieć wolne miejsce i być pusty albo mieć na wierzchu ten sam kolor; przelewa się `min(górna jednolita grupa źródła, wolne miejsce celu)`. Ukończenie: każda niepusta fiolka pełna i jednokolorowa (pozostałe puste). Brak punktów, limitu ruchów i czasu.
+- **Stan:** tablica napisów — fiolka to napis od dna do wierzchu, jeden znak = jedna jednostka (`'a'` + numer koloru). Funkcje czyste: `uniform(t)`, `topGroup(t)` (rozmiar górnej grupy), `isSolved(s, cap)`, `check(s, cap, i, j)` → `{ok: true, n}` albo `{ok: false, why: 'empty' | 'full' | 'color'}`, `apply(s, i, j, n)` (nowa tablica), `anyMove(s, cap)`. Udostępnione w definicji gry jako `logic: {solve, generate, isSolved, check, apply}` (używa ich test; `app.js` to pole ignoruje).
+- **Solver** `solve(start, cap, limit)`: iteracyjne przeszukiwanie w głąb ze zbiorem odwiedzonych stanów w postaci kanonicznej (fiolki posortowane i złączone `|` — kolejność fiolek nie wpływa na rozwiązywalność). Ruchy (`solverMoves`) bez ruchów jałowych: pomijane są ukończone fiolki, przelewanie jednolitej fiolki do pustej i równoważne puste cele (tylko pierwsza pusta fiolka); kolejność wg oceny: `2` za cel z tym samym kolorem, `+2` gdy cel jest jednolity, `+1` gdy przelewa się całą górną grupę, `+3` gdy cel staje się ukończony; pusty cel = `0`. Wynik `{path: [[z, do], …] | null, exhausted}` — `exhausted: true` oznacza przeszukanie wszystkich osiągalnych stanów bez rozwiązania (pewny brak wyjścia), `path: null` bez `exhausted` — przekroczony limit węzłów.
+- **Generator** `generate(colors, cap, empty)`: do 400 prób — tasowanie wszystkich jednostek (`U.shuffle`), podział na `colors` pełnych fiolek; odrzucane są układy z fiolką już jednolitą; dopisanie `empty` pustych fiolek; akceptacja tylko, gdy solver (limit 60 000 węzłów) znajdzie rozwiązanie. `start` powtarza wywołanie aż do skutku (w praktyce 1–kilka prób, ≤ 12 ms także dla 12 kolorów × pojemność 6).
+- **Poziomy:** Wprowadzający 3 kolory / pojemność 3, Łatwy 4/4, Średni 6/4 (domyślny), Trudny 8/4, Zaawansowany 11/4, Rozszerzony 8/5 — wszystkie z 2 pustymi fiolkami. Opcje: liczba kolorów (stepper 2–12), pojemność (3, 4, 5, 6), puste fiolki (2, 3), „Oznaczenia kolorów” (`symbols`: `off` / `on`), „Wskazywanie możliwych celów” (`targets`: `off` / `on`). `defaults`: `{colors: 6, capacity: 4, empty: 2, symbols: 'off', targets: 'off'}`. Pasek ustawień: „6 kolorów · 8 fiolek” (+ „· pojemność N”, gdy ≠ 4).
+- **Kolory** (12, z nazwą do opisu dostępności i symbolem): czerwony `#e53935` (koło), niebieski `#1e88e5` (kwadrat), zielony `#43a047` (trójkąt), żółty `#fdd835` (gwiazda), fioletowy `#8e24aa` (plus), pomarańczowy `#fb8c00` (romb), różowy `#f06292` (serce), turkusowy `#26c6da` (sześciokąt), brązowy `#8d6e63` (pierścień), oliwkowy `#c0ca33` (krzyżyk), szary `#b0bec5` (dwa paski), biały `#f5f5f5` (pięciokąt). Pierścień, krzyżyk i paski są zdefiniowane w `EXTRA_SHAPES`, pozostałe pochodzą z `MG.shapes.inner`; kolor symbolu (`ink`) dobrany do kontrastu z płynem.
+- **Plansza:** do 7 fiolek w jednym rzędzie, powyżej — `ceil(n/2)` w rzędzie (2 rzędy). Fiolka to przycisk `.ws-tube` z `.ws-glass` (jednostki `.ws-unit` z `--c`) i numerem `.ws-num`. `aria-label`: numer, kolory od dołu, liczba wolnych miejsc, „ukończona”, „wybrana”; `aria-pressed` dla wybranej.
+- **Wybór i ruch:** dotknięcie pustej fiolki bez źródła → „Ta fiolka jest pusta”; wybór źródła → „Wybrano fiolkę N”; ponowne dotknięcie źródła → anulowanie; niedozwolony cel → plansza bez zmian, źródło zostaje wybrane, komunikat „Ruch niemożliwy” (ton `info`; „Brak wolnego miejsca w fiolce N.” albo „Kolory górnych warstw są różne.”). Po ruchu: „Zadanie ukończone” (fiolki zablokowane, „Nowe zadanie” wyróżnione), „Brak możliwych ruchów” (gdy `anyMove` = fałsz), „Kolor posortowany” (cel stał się ukończony) albo komunikat bazowy „Posortuj kolory”. Dolane jednostki dostają klasę `ws-in` (animacja przezroczystości).
+- **Cofanie:** `history` — stos poprzednich stanów (bez limitu; stan jest niezmienny, więc wystarcza referencja). „Rozpocznij od nowa” przywraca `initial`, „Nowe zadanie” generuje nowy układ.
+- **Podpowiedź:** pierwszy ruch rozwiązania (solver, limit 150 000 węzłów). Rozwiązanie jest zapamiętywane jako plan `{states, moves}` (kolejne układy na drodze do celu); dopóki bieżący układ leży na tej drodze (także po cofnięciu), podpowiedź bierze ruch z planu — dzięki temu podążanie za podpowiedziami zawsze kończy zadanie (ponowne liczenie od zera mogłoby wskazywać ruchy z różnych rozwiązań i krążyć). Gdy solver wyczerpie przestrzeń stanów: „Bez wyjścia” z liczbą ruchów do cofnięcia (najbliższy stan w `history`, z którego istnieje rozwiązanie) albo „Rozpocznij od nowa.”; gdy przekroczy limit — „Brak podpowiedzi”. Fiolki wskazane w podpowiedzi mają klasy `hint-from` / `hint-to`.
+- **Instancja (dla testów):** `tubes`, `initial`, `selected`, `solved`, `hint`, `plan()` (ścieżka rozwiązania z bieżącego układu albo `null`).
+- **CSS** (`--per-row`, `--rows`, `--cap` ustawia JS): `--slot = board-size / per-row`, szerokość fiolki `--tube-w = min(56px, slot · 0,68)`, wysokość jednostki `--unit = min(tube-w · 0,8, (board-size − (rows − 1) · 10px) / rows / (cap + 2,2))`; szkło: wysokość `cap · unit + 5px`, `flex-direction: column-reverse` (pierwsza jednostka na dnie), zaokrąglone dno. Fiolka ma 18 px wolnego miejsca u góry na uniesienie i znacznik podpowiedzi. Stany: `.selected` (szkło `translateY(−12px)`, ramka `--accent`), `.can-drop` (ramka przerywana), `.done` (ramka `--ok` i „ ✓” przy numerze), `.hint-from` / `.hint-to` (pulsująca ramka i plakietka „z” / „do” w `::before`).
+
 ---
 
 ## 7. Testy
 
 `tests/e2e-android.js` — skrypt Node.js (Playwright + Chromium), uruchamiany poleceniem `node tests/e2e-android.js`. Sam uruchamia serwer plików na wolnym porcie i emuluje **Pixel 7** (Chrome na Androidzie, ekran dotykowy). Sprawdza m.in.:
 
-- menu (8 gier, tytuł „Gry Pamięciowe” w stronie i manifeście, domyślne wyciszenie, brak poziomego przewijania);
+- menu (9 gier, tytuł „Gry Pamięciowe” w stronie i manifeście, domyślne wyciszenie, brak poziomego przewijania);
 - domyślny poziom „Średni” w każdej grze (tekst paska ustawień w świeżej sesji);
 - każdą grę: poprawne rozwiązanie i pomyłkę (stan gry odczytywany przez `MG.app.current.instance`);
 - dźwięk: brak `AudioContext` przy wyciszeniu, utworzenie po włączeniu, zamknięcie po ponownym wyciszeniu (konstruktor podmieniany skryptem `addInitScript`);
 - przycisk „Wstecz” (zamyka okno zasad, wraca do menu);
 - Number Memory: domyślne grupowanie po 3, podział na grupy po 3, 4 i 2 cyfry przy pokazie, w polach odpowiedzi i w porównaniu, wiersze po 10 cyfr bez grupowania; poprawa pojedynczej cyfry dotknięciem jej pola (pozostałe cyfry bez zmian) i działanie `⌫` na wybranej cyfrze;
 - Flow Free z prawdziwymi zdarzeniami dotyku (`Input.dispatchTouchEvent` przez CDP; punkty dotyku z jawnym `id: 1`) — rozwiązanie na 4 poziomach, blokadę cudzej trasy i działanie „Cofnij” tuż po szybkim przeciągnięciu (regresja zabezpieczenia z 4.4);
+- Water Sort (reguły przelewania liczone niezależnie w teście): generator na wszystkich poziomach (liczba fiolek i jednostek, puste fiolki, brak fiolek ukończonych na starcie, potwierdzone rozwiązanie), pusta fiolka bez źródła, anulowanie wyboru, pełny cel i niezgodny kolor (plansza bez zmian, źródło nadal wybrane), przelanie maksymalnej górnej grupy, „Cofnij” i „Rozpocznij od nowa”, rozwiązanie wyłącznie według podpowiedzi (fiolki zablokowane po ukończeniu), sytuacja bez wyjścia z poprawną liczbą ruchów do cofnięcia, symbole na każdej jednostce i wskazywanie dokładnie dozwolonych celów;
 - automatyczną aktualizację (serwer testowy zmienia `Last-Modified`, powrót do aplikacji symulowany zdarzeniem `visibilitychange`): brak przeładowania bez nowej wersji i w trakcie gry, przeładowanie po powrocie do menu i od razu w menu;
 - ekran 360 × 740: brak poziomego przewijania i widoczność przycisków bez przewijania;
 - komunikaty i przyciski przy szerokościach 320, 360, 393 i 430 px: test rejestruje (przez `MutationObserver` i `exposeFunction`) każdy komunikat i każdy zestaw przycisków wyświetlony podczas przechodzenia gier i dokłada najdłuższe warianty z maksymalnymi wartościami dynamicznymi (np. „Wskaż elementy od końca: 15 z 16.”, „Zaznacz pola ze wzoru: 47 z 48.”) oraz komunikat z samym nagłówkiem. W każdej grze i przy każdej szerokości sprawdza: nagłówek w 1 wierszu, podtytuł w najwyżej 2 wierszach, tekst w całości wewnątrz pola i bez poziomego wylewania, wyśrodkowanie samego nagłówka, stałe rozmiary liter (17 / 14,5 px) oraz niezmienną wysokość pola i położenie planszy i przycisków. Każdy zarejestrowany zestaw przycisków gry jest wstawiany przez `shell.setActions`: napis w najwyżej 2 liniach i w całości wewnątrz przycisku (pomiar przez `Range`), stała wysokość rzędu i położenie planszy dla wszystkich zestawów, przyciski widoczne bez przewijania;

@@ -11,7 +11,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'memory-games-v3';
+var CACHE_NAME = 'memory-games-v4';
 
 var APP_FILES = [
   './',
@@ -26,6 +26,7 @@ var APP_FILES = [
   './css/games/odd-one-out.css',
   './css/games/number-memory.css',
   './css/games/flow-free.css',
+  './css/games/water-sort.css',
   './js/core/utils.js',
   './js/core/shapes.js',
   './js/core/audio.js',
@@ -38,6 +39,7 @@ var APP_FILES = [
   './js/games/odd-one-out.js',
   './js/games/number-memory.js',
   './js/games/flow-free.js',
+  './js/games/water-sort.js',
   './js/app.js',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',

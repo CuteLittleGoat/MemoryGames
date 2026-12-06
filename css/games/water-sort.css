@@ -1,0 +1,114 @@
+/*
+ * water-sort.css — Water Sort Puzzle: fiolki z warstwami płynu.
+ * Układ: 1 rząd do 7 fiolek, powyżej — 2 rzędy (JS ustawia --per-row, --rows i --cap).
+ * Szerokość fiolki zależy od liczby fiolek w rzędzie, wysokość jednostki płynu — od szerokości
+ * fiolki, pojemności i liczby rzędów (wszystko mieści się w kwadracie --board-size).
+ * Stany: .selected (fiolka uniesiona, niebieska ramka — zawartość nie jest zasłaniana),
+ * .can-drop (opcjonalnie: możliwy cel), .done (pełna i jednokolorowa: zielona ramka i ✓),
+ * .hint-from / .hint-to (podpowiedź: „z” / „do” nad fiolką, pulsująca ramka).
+ */
+
+.ws-board {
+  --slot: calc(var(--board-size) / var(--per-row));
+  --tube-w: min(56px, calc(var(--slot) * 0.68));
+  --unit: min(calc(var(--tube-w) * 0.8), calc((var(--board-size) - (var(--rows) - 1) * 10px) / var(--rows) / (var(--cap) + 2.2)));
+  width: var(--board-size);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ws-row {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.ws-tube {
+  position: relative;
+  width: var(--slot);
+  padding: 18px 0 0;           /* miejsce na uniesienie wybranej fiolki i znacznik podpowiedzi */
+  border: 0;
+  background: none;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ws-tube:disabled { cursor: default; }
+
+.ws-glass {
+  width: var(--tube-w);
+  height: calc(var(--cap) * var(--unit) + 5px);
+  box-sizing: border-box;
+  padding: 0 2px 3px;
+  border: 2px solid rgba(214, 226, 255, 0.5);
+  border-top-width: 0;
+  border-radius: 3px 3px calc(var(--tube-w) / 2.4) calc(var(--tube-w) / 2.4);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 3px 0 -1px rgba(214, 226, 255, 0.5);  /* brzeg wylotu */
+  display: flex;
+  flex-direction: column-reverse;   /* pierwsza jednostka leży na dnie */
+  overflow: hidden;
+  transition: transform .15s ease, border-color .15s;
+}
+
+.ws-unit {
+  flex: none;
+  height: var(--unit);
+  background: var(--c);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2);   /* delikatny podział jednostek */
+  display: grid;
+  place-items: center;
+}
+.ws-unit:first-child { border-radius: 0 0 calc(var(--tube-w) / 2.8) calc(var(--tube-w) / 2.8); }
+.ws-sym { width: min(62%, calc(var(--unit) * 0.62)); height: auto; }
+/* Dolany płyn pojawia się płynnie (bez zmiany wymiarów — warstwy nie „skaczą”) */
+.ws-unit.ws-in { animation: ws-pour .25s ease-out; }
+@keyframes ws-pour {
+  from { opacity: 0.15; }
+  to { opacity: 1; }
+}
+
+.ws-num { font-size: 12px; line-height: 1; color: var(--text-muted); }
+
+.ws-tube.selected .ws-glass {
+  transform: translateY(-12px);
+  border-color: var(--accent);
+  box-shadow: inset 0 3px 0 -1px var(--accent), 0 0 0 2px rgba(124, 156, 255, 0.35);
+}
+.ws-tube.selected .ws-num { color: var(--accent); font-weight: 700; }
+
+.ws-tube.can-drop .ws-glass { border-color: rgba(124, 156, 255, 0.85); border-style: dashed; }
+
+.ws-tube.done .ws-glass { border-color: var(--ok); box-shadow: inset 0 3px 0 -1px var(--ok); }
+.ws-tube.done .ws-num::after { content: " ✓"; color: var(--ok); font-weight: 700; }
+
+.ws-tube.hint-from .ws-glass,
+.ws-tube.hint-to .ws-glass { animation: ws-hint 1.1s ease-in-out infinite; border-color: var(--accent); }
+.ws-tube.hint-from::before,
+.ws-tube.hint-to::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ws-tube.hint-from::before { content: "z"; }
+.ws-tube.hint-to::before { content: "do"; }
+@keyframes ws-hint {
+  0%, 100% { border-color: rgba(124, 156, 255, 1); }
+  50% { border-color: rgba(124, 156, 255, 0.3); }
+}
+
+.ws-board.is-solved .ws-tube { cursor: default; }
