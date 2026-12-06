@@ -382,7 +382,8 @@
     var settingsBtn = el('button', { class: 'settings-btn', type: 'button', onclick: handlers.onOpenSettings },
       icon('tune'), summary, el('span', { class: 'settings-change', text: 'Zmień' }));
 
-    var status = el('div', { class: 'status', role: 'status', 'aria-live': 'polite' });
+    var statusText = el('span', { class: 'status-text' });
+    var status = el('div', { class: 'status is-empty', role: 'status', 'aria-live': 'polite' }, statusText);
     var board = el('div', { class: 'board' });
     var boardWrap = el('div', { class: 'board-wrap' }, board);
     var actions = el('div', { class: 'actions' });
@@ -396,6 +397,35 @@
     );
 
     installTapFallback(root);
+
+    /*
+     * Dopasowanie komunikatu do pola o stałej wysokości: zaczynamy od czcionki z CSS (15px)
+     * i zmniejszamy co 0,5px, aż tekst się zmieści (najmniej STATUS_MIN_FONT).
+     * Ponownie przy zmianie szerokości pola (obrót telefonu, zmiana okna).
+     */
+    var STATUS_MIN_FONT = 11;
+    function fitStatus() {
+      statusText.style.fontSize = '';
+      if (!status.isConnected || !statusText.textContent) return;
+      var cs = getComputedStyle(status);
+      var room = status.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (room <= 0) return;   // pole jeszcze niewidoczne — dopasuje je ResizeObserver
+      var size = parseFloat(cs.fontSize);
+      while (statusText.offsetHeight > room && size > STATUS_MIN_FONT) {
+        size = Math.max(STATUS_MIN_FONT, size - 0.5);
+        statusText.style.fontSize = size + 'px';
+      }
+    }
+    var statusObserver = null;
+    var lastStatusWidth = 0;
+    if (typeof ResizeObserver === 'function') {
+      statusObserver = new ResizeObserver(function () {
+        if (status.clientWidth === lastStatusWidth) return;
+        lastStatusWidth = status.clientWidth;
+        fitStatus();
+      });
+      statusObserver.observe(status);
+    }
 
     function showHelp() {
       openModal({
@@ -415,8 +445,10 @@
 
       // Komunikat opisowy; tone: 'info' | 'go' (twoja kolej) | 'ok' (poprawnie) | 'warn' (spróbuj ponownie)
       setStatus: function (text, tone) {
-        status.textContent = text;
+        statusText.textContent = text;
+        status.classList.toggle('is-empty', !text);
         status.dataset.tone = tone || 'info';
+        fitStatus();
       },
 
       // Przyciski pod planszą; zwraca obiekt {id: element} do późniejszego włączania/wyłączania
@@ -458,6 +490,7 @@
       dispose: function () {
         shell.timers.cancelAll();
         mute.dispose();
+        if (statusObserver) statusObserver.disconnect();
       }
     };
     return shell;

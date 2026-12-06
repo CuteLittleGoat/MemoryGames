@@ -125,6 +125,8 @@ Komunikat nad planszą nie ocenia gracza — opisuje sytuację:
 - **Zielona ramka** — poprawnie / zadanie ukończone.
 - **Pomarańczowa ramka** — spróbuj ponownie (np. „To nie ta kolejność…”). To tylko informacja, nic nie przepada.
 
+Pole komunikatu ma zawsze tę samą wielkość, więc plansza i przyciski nie przesuwają się, gdy zmienia się tekst. Dłuższy komunikat jest po prostu wyświetlany mniejszą czcionką.
+
 ### 3.5. Czas pokazu to nie limit czasu
 
 W grach Simon, Visual Memory i Number Memory coś jest pokazywane tylko przez chwilę (to istota zadania pamięciowego). Gdy pokaz się skończy, **na odpowiedź masz tyle czasu, ile chcesz**. Nigdzie nie ma zegara odliczającego czas na odpowiedź.

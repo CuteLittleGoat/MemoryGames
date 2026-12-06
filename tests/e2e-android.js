@@ -345,6 +345,28 @@ async function chooseOption(page, settingLabel, optionLabel) {
       });
       check('360px: ' + (id || 'menu') + ' bez poziomego przewijania', ok);
       if (id) check('360px: ' + id + ' przyciski widoczne bez przewijania', fits);
+      if (id) {
+        // Pole komunikatu: stała wysokość niezależnie od długości tekstu, tekst zawsze mieści się
+        // w polu (dłuższy dostaje mniejszą czcionkę), plansza i przyciski nie przesuwają się
+        const st = await sp.evaluate((msgs) => {
+          const s = document.querySelector('.status'), t = s.querySelector('.status-text');
+          const out = msgs.map((m) => {
+            MG.app.current.shell.setStatus(m, 'warn');
+            const cs = getComputedStyle(s);
+            const room = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+            return { h: s.offsetHeight, fits: t.offsetHeight <= room, font: parseFloat(getComputedStyle(t).fontSize),
+              board: Math.round(document.querySelector('.board').getBoundingClientRect().top),
+              actions: Math.round(document.querySelector('.actions').getBoundingClientRect().top) };
+          });
+          return { sameHeight: new Set(out.map((o) => o.h)).size === 1, allFit: out.every((o) => o.fits),
+            boardStill: new Set(out.map((o) => o.board)).size === 1, actionsStill: new Set(out.map((o) => o.actions)).size === 1,
+            shortFont: out[1].font, longFont: out[3].font };
+        }, ['', 'Poprawnie!', 'To nie ta kolejność. Możesz obejrzeć ten sam wzór jeszcze raz albo zacząć nowy.',
+          'Nie wszystko się zgadza. Zielone — trafione, czerwone — omyłkowe, obrysowane — pominięte. Spróbuj ponownie albo weź nowy wzór.']);
+        check('360px: ' + id + ' komunikat o stałej wysokości, plansza się nie przesuwa',
+          st.sameHeight && st.allFit && st.boardStill && st.actionsStill && st.shortFont === 15 && st.longFont < 15 && st.longFont >= 11,
+          JSON.stringify(st));
+      }
       if (id) await sp.screenshot({ path: path.join(SHOTS, 'small-' + id + '.png') });
     }
     await small.close();

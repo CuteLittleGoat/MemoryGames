@@ -32,7 +32,7 @@
    * po pasku górnym, komunikacie i przyciskach. Dolna granica 250px — na bardzo niskich
    * ekranach (telefon poziomo) strona po prostu się przewija.
    */
-  --chrome-h: 268px;
+  --chrome-h: 282px;
   --board-size: max(250px, min(94vw, calc(100vh - var(--chrome-h)), 560px));
 }
 @supports (height: 100dvh) {
@@ -248,10 +248,16 @@ a { color: var(--accent); }
 .settings-change { color: var(--accent); font-size: 13.5px; font-weight: 600; flex: none; }
 
 /* Komunikat opisowy (bez punktów) — kolor zależy od rodzaju informacji */
+/*
+ * Pole ma STAŁĄ wysokość (2 wiersze przy czcionce 15px), żeby zmiana komunikatu nie przesuwała
+ * planszy ani przycisków. Tekst, który się nie mieści, dostaje mniejszą czcionkę (do 11px,
+ * czyli do 3 wierszy) — dopasowanie robi fitStatus() w js/core/ui.js.
+ */
 .status {
+  flex: none;
   margin: 10px 12px 0;
-  min-height: 46px;
-  padding: 10px 14px;
+  height: 60px;
+  padding: 6px 14px;
   border-radius: 12px;
   background: var(--surface);
   color: var(--text);
@@ -261,10 +267,12 @@ a { color: var(--accent); }
   align-items: center;
   justify-content: center;
   text-align: center;
+  overflow: hidden;
   border: 1px solid transparent;
   transition: background-color .2s, border-color .2s;
 }
-.status:empty { visibility: hidden; }
+.status-text { display: block; max-width: 100%; overflow-wrap: anywhere; }
+.status.is-empty { visibility: hidden; }
 .status[data-tone="go"] { border-color: rgba(124, 156, 255, 0.55); background: rgba(124, 156, 255, 0.12); }
 .status[data-tone="ok"] { border-color: rgba(79, 209, 155, 0.6); background: rgba(79, 209, 155, 0.13); }
 .status[data-tone="warn"] { border-color: rgba(245, 184, 91, 0.6); background: rgba(245, 184, 91, 0.12); }
