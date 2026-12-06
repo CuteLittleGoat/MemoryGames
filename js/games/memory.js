@@ -111,7 +111,7 @@
         options: [{ value: 'stay', label: 'Pozostają odkryte' }, { value: 'remove', label: 'Znikają', hint: 'miejsca zostają puste' }]
       }
     ],
-    defaults: { size: '3x4', symbols: 'pictures', hide: 1500, preview: 0, found: 'stay' },
+    defaults: { size: '4x4', symbols: 'pictures', hide: 1500, preview: 0, found: 'stay' },
     summary: function (v) {
       var s = SIZES[v.size];
       var kind = { pictures: 'obrazki', similar: 'podobne symbole', letters: 'litery A–a' }[v.symbols];

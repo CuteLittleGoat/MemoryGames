@@ -53,7 +53,7 @@
         ]
       }
     ],
-    defaults: { size: 4, count: 4, hide: 'first', order: 'asc', symbols: 'numbers', onError: 'stop' },
+    defaults: { size: 5, count: 6, hide: 'first', order: 'asc', symbols: 'numbers', onError: 'stop' },
     normalize: function (v) {
       v.count = U.clamp(v.count, 2, Math.min(v.size * v.size, 20));
       return v;

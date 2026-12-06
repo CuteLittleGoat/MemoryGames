@@ -53,7 +53,7 @@
         options: [{ value: 'forward', label: 'Zwykłe' }, { value: 'backward', label: 'Wstecz', hint: 'od ostatniej cyfry' }]
       }
     ],
-    defaults: { length: 5, time: 'auto', present: 'all', direction: 'forward' },
+    defaults: { length: 7, time: 'auto', present: 'all', direction: 'forward' },
     summary: function (v) {
       var t = v.present === 'seq' ? 'cyfra po cyfrze' : (v.time === 'manual' ? 'pokaz do dotknięcia' : secLabel(v.time === 'auto' ? autoTime(v.length) : v.time));
       return U.countLabel(v.length, 'cyfra', 'cyfry', 'cyfr') + ' · ' + t + (v.direction === 'backward' ? ' · wstecz' : '');

@@ -125,12 +125,23 @@ async function chooseOption(page, settingLabel, optionLabel) {
     check('menu: 8 gier', (await page.$$('.game-card')).length === 8);
     check('menu: domyślnie wyciszone', (await page.getAttribute('.mute-btn', 'aria-pressed')) === 'true');
     check('menu: brak poziomego przewijania', await noOverflow(page));
+    check('menu: tytuł „Gry Pamięciowe”', (await page.title()) === 'Gry Pamięciowe' && (await page.textContent('h1')) === 'Gry Pamięciowe');
+    const manifest = await page.evaluate(() => fetch('manifest.webmanifest').then((r) => r.json()));
+    check('manifest: nazwa skrótu „Gry Pamięciowe”', manifest.name === 'Gry Pamięciowe' && manifest.short_name === 'Gry Pamięciowe');
     await page.screenshot({ path: path.join(SHOTS, 'menu.png'), fullPage: true });
+    // Każda gra startuje na poziomie „Średni” (świeża sesja, przed zmianą ustawień)
+    for (const id of ['simon', 'memory', 'lights-out', 'visual-memory', 'chimp-test', 'odd-one-out', 'number-memory', 'flow-free']) {
+      await openGame(page, base, id);
+      const summary = (await page.textContent('.settings-summary')).trim();
+      check(id + ': domyślny poziom „Średni”', summary.startsWith('Średni'), summary);
+    }
+    await page.goto(base + '#/');
+    await page.waitForSelector('.game-card');
 
     /* ===== Simon ===== */
     await page.locator('a[href="#/simon"]').tap();
     await page.waitForSelector('.simon-pad');
-    check('simon: 4 pola', (await page.$$('.simon-pad')).length === 4);
+    check('simon: poziom Średni = 6 pól', (await page.$$('.simon-pad')).length === 6);
     await chooseLevel(page, 'Wprowadzający'); // tryb narastający do 3 elementów
     await tapButton(page, 'Start');
     for (let round = 1; round <= 3; round++) {
@@ -213,7 +224,7 @@ async function chooseOption(page, settingLabel, optionLabel) {
     await tapButton(page, 'Cofnij');
     let sol = await inst(page, 'i.solution()');
     for (let k = 0; k < sol.length; k++) if (sol[k]) await page.locator('.lo-cell').nth(k).tap();
-    check('lights out: rozwiązanie 3 × 3', (await statusTone(page)) === 'ok');
+    check('lights out: rozwiązanie 4 × 4 (Średni)', (await page.$$('.lo-cell')).length === 16 && (await statusTone(page)) === 'ok');
     for (const lvl of ['Klasyczny', 'Rozszerzony']) {
       await chooseLevel(page, lvl);
       sol = await inst(page, 'i.solution()');
@@ -233,7 +244,8 @@ async function chooseOption(page, settingLabel, optionLabel) {
     await tapButton(page, 'Nowy wzór');
     await page.waitForFunction(() => MG.app.current.instance.phase === 'input', null, { timeout: 10000 });
     const pat2 = await inst(page, 'i.pattern');
-    const wrong = [...Array(9).keys()].filter((k) => !pat2.includes(k)).slice(0, pat2.length);
+    const cells = (await page.$$('.vm-cell')).length;
+    const wrong = [...Array(cells).keys()].filter((k) => !pat2.includes(k)).slice(0, pat2.length);
     for (const k of wrong) await page.locator('.vm-cell').nth(k).tap();
     await tapButton(page, 'Sprawdź');
     check('visual memory: błędny wzór → oznaczenia', (await page.$$('.vm-cell.miss')).length === wrong.length && (await page.$$('.vm-cell.missed')).length === pat2.length);

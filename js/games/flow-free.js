@@ -45,7 +45,7 @@
         ]
       }
     ],
-    defaults: { size: 5, pairs: 5, fill: 'full' },
+    defaults: { size: 6, pairs: 6, fill: 'full' },
     normalize: function (v) {
       v.pairs = U.clamp(v.pairs, 2, maxPairs(v.size));
       return v;

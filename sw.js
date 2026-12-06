@@ -10,7 +10,7 @@
  */
 'use strict';
 
-var CACHE_NAME = 'memory-games-v1';
+var CACHE_NAME = 'memory-games-v2';
 
 var APP_FILES = [
   './',

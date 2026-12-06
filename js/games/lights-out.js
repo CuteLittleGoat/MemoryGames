@@ -38,7 +38,7 @@
         options: [{ value: 'off', label: 'Lights Out', hint: 'zgaś wszystkie' }, { value: 'on', label: 'Lights On', hint: 'zapal wszystkie' }]
       }
     ],
-    defaults: { size: 3, depth: 'mixed', goal: 'off' },
+    defaults: { size: 4, depth: 'mixed', goal: 'off' },
     summary: function (v) {
       return v.size + ' × ' + v.size + (v.goal === 'on' ? ' · zapal wszystkie' : ' · zgaś wszystkie');
     }

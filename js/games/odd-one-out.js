@@ -267,7 +267,7 @@
         }))
       }
     ],
-    defaults: { size: 4, kind: 'auto' },
+    defaults: { size: 5, kind: 'auto' },
     summary: function (v) {
       return v.size + ' × ' + v.size + ' · ' + (v.kind === 'auto' ? 'różnice wg poziomu' : TYPES[v.kind].label.toLowerCase());
     }

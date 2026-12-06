@@ -44,7 +44,7 @@
         ]
       }
     ],
-    defaults: { size: 3, count: 3, time: 3000, feedback: 'end' },
+    defaults: { size: 4, count: 5, time: 3000, feedback: 'end' },
     normalize: function (v) {
       v.count = U.clamp(v.count, 1, v.size * v.size - 1);
       return v;

@@ -1,4 +1,4 @@
-# Dokumentacja techniczna — Gry pamięciowe i logiczne
+# Dokumentacja techniczna — Gry Pamięciowe
 
 Dokument opisuje aktualną budowę aplikacji w stopniu pozwalającym odtworzyć ją 1:1. Instrukcja dla użytkownika znajduje się w `README.md` w katalogu głównym, a opis mechanik gier (specyfikacja projektowa) — w `Gry_pamieciowe_i_logiczne_dokumentacja.md`.
 
@@ -193,7 +193,7 @@ MG.registerGame({
       { id, label, type: 'choice', options: [{value, label, hint}] | fn(values), hint, visible: fn(values) },
       { id, label, type: 'stepper', min, max /* liczby lub fn(values) */, format: fn(n) }
     ],
-    defaults: { … },          // komplet wartości startowych
+    defaults: { … },          // komplet wartości startowych = wartości poziomu „Średni” (id: medium) + pozostałe opcje
     normalize: fn(values),    // opcjonalnie: korekta wartości zależnych (np. max liczby pól)
     summary: fn(values)       // tekst na pasku ustawień (po nazwie poziomu)
   },
@@ -225,19 +225,19 @@ Obiekt `shell`:
 - `install`: `cache.addAll(APP_FILES)` + `skipWaiting()`; `activate`: usunięcie innych wersji cache + `clients.claim()`.
 - `fetch` (tylko GET z tego samego originu): **najpierw sieć** (odpowiedź kopiowana do cache), przy braku sieci — `caches.match(req, {ignoreSearch:true})`, a w ostateczności `index.html`.
 - **Przy dodaniu pliku do aplikacji** trzeba dopisać go do `APP_FILES` i zwiększyć `CACHE_NAME` (`memory-games-vN`).
-- `manifest.webmanifest`: `display: standalone`, `orientation: portrait`, `start_url: ./index.html`, `scope: ./`, kolory `#0f1530` / `#121a33`, ikony 192/512/maskable/SVG.
+- `manifest.webmanifest`: `name` i `short_name` „Gry Pamięciowe” (nazwa pod ikoną skrótu na Androidzie), `display: standalone`, `orientation: portrait`, `start_url: ./index.html`, `scope: ./`, kolory `#0f1530` / `#121a33`, ikony 192/512/maskable/SVG.
 
 ---
 
 ## 6. Gry — logika i algorytmy
 
-Wszystkie gry: brak punktacji i liczników prób, brak limitu czasu odpowiedzi, pomyłka kończy co najwyżej bieżącą próbę, a gracz sam wybiera, co dalej. Gettery zwracane przez `mount` służą wyłącznie diagnostyce/testom.
+Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu `medium`; pilnuje tego test). Wszystkie gry: brak punktacji i liczników prób, brak limitu czasu odpowiedzi, pomyłka kończy co najwyżej bieżącą próbę, a gracz sam wybiera, co dalej. Gettery zwracane przez `mount` służą wyłącznie diagnostyce/testom.
 
 ### 6.1. Simon (`simon.js`)
 
 - **Pola:** `PADS` (9 definicji kolor + kształt): zielony `#35c46a`/trójkąt, czerwony `#ef5350`/koło, żółty `#f6c636`/kwadrat, niebieski `#3f8cff`/romb, fioletowy `#a66bff`/gwiazda, pomarańczowy `#ff8a3d`/krzyżyk, turkusowy `#27c9cf`/sześciokąt, różowy `#ff6fae`/serce, biały `#dfe4f2`/pięciokąt. Układ: 4 → 2 × 2 (zewnętrzne narożniki `border-radius: 100%` jak w okrągłym Simonie), 6 → 2 × 3 (plansza 72% szerokości), 9 → 3 × 3.
 - **Tempo** (`TEMPO`): świecenie/przerwa: 700/300, 600/250, 500/200, 400/180, 350/150 ms.
-- **Poziomy:** Wprowadzający 4 pola/3/bardzo wolne; Łatwy 4/5/wolne; Średni 6/7/średnie; Trudny 9/10/szybkie; Zaawansowany 9/14/bardzo szybkie. Domyślnie: Łatwy, tryb narastający, kolejność zwykła, sprawdzanie po każdym dotknięciu.
+- **Poziomy:** Wprowadzający 4 pola/3/bardzo wolne; Łatwy 4/5/wolne; Średni 6/7/średnie; Trudny 9/10/szybkie; Zaawansowany 9/14/bardzo szybkie. Domyślnie: Średni, tryb narastający, kolejność zwykła, sprawdzanie po każdym dotknięciu.
 - **Stan:** `seq` (pełna sekwencja, powtórzenia dozwolone), `shownLen` (narastająca: 1..length; niezależne: length), `answer`, `phase` (`idle | showing | input | result`).
 - **Prezentacja:** 900 ms „Przygotuj się…”, potem dla każdego elementu `flash(on)` i `sleep(on + gap)` — przerwa gwarantuje rozróżnienie powtórzeń; 150 ms przed fazą odpowiedzi. Plansza ma klasę `is-locked` w czasie pokazu.
 - **Odpowiedź oczekiwana:** `seq.slice(0, shownLen)`, odwrócona przy „Od końca”.
@@ -248,7 +248,7 @@ Wszystkie gry: brak punktacji i liczników prób, brak limitu czasu odpowiedzi, 
 
 ### 6.2. Memory (`memory.js`)
 
-- **Rozmiary** (`SIZES`): 2×3, 3×4, 4×4, 4×6, 6×6, 6×8 (kolumny × wiersze). Poziomy: Wprowadzający…Bardzo trudny w tej kolejności. Domyślnie 3×4.
+- **Rozmiary** (`SIZES`): 2×3, 3×4, 4×4, 4×6, 6×6, 6×8 (kolumny × wiersze). Poziomy: Wprowadzający…Bardzo trudny w tej kolejności. Domyślnie 4×4 (Średni).
 - **Zestawy:** `PICTURES` (24 emoji: owoce, warzywa, rośliny, zwierzęta), `LETTERS` (`ABCDEFGHJKMNOPQRSTUVWXYZ` — bez I i L; awers: wielka dla `copy 0`, mała dla `copy 1`), `SIMILAR` (24 SVG: 8 strzałek co 45°, kwadrat/koło/romb z 1–4 kropkami, trójkąt z 1–4 kropkami; jeden kolor `#2a3f9e`).
 - **Układ:** `layout` = potasowana talia `{pair, copy}`. „Ten sam układ” wywołuje `build()` bez `newLayout()`.
 - **Stan:** `first`, `second`, `lock`, `waitManual`, `found`, `previewing`. Reguły: ignorowane są dotknięcia odnalezionych kart i ponowne dotknięcie pierwszej karty; przy `lock` nie można odkryć trzeciej. Para → po 250 ms klasy `found` (+ `removed` w wariancie „znikają”). Różne → `timers.after(hide, coverPair)` lub tryb ręczny (`wait-manual`: dowolne dotknięcie karty tylko zakrywa parę).
@@ -261,12 +261,12 @@ Wszystkie gry: brak punktacji i liczników prób, brak limitu czasu odpowiedzi, 
 - **Generowanie:** od stanu docelowego (wszystko 0 albo 1 dla „Lights On”) wykonywane są losowe dotknięcia: `simple` 1–2 różne pola, `mixed` 3…max(4, n+1) różnych pól, `random` — każde pole z prawdopodobieństwem 0,5. Wynik równy celowi jest odrzucany (do 200 prób). Gwarancja rozwiązywalności wynika z odwracalności ruchów.
 - **Solver (podpowiedź):** układ `A·x = b` nad GF(2), gdzie `A[j][i] = 1`, gdy dotknięcie `i` przełącza `j` (macierz symetryczna), `b = stan XOR cel`. Eliminacja Gaussa–Jordana na `Uint8Array`, potem wyliczenie rozwiązań dla wszystkich kombinacji zmiennych swobodnych (dla 4×4 jest ich 4, dla 5×5 — 2, maks. 2^10) i wybór rozwiązania o najmniejszej liczbie dotknięć. Podpowiedź wskazuje pierwsze pole tego rozwiązania i podaje liczbę ruchów.
 - **Cofnij:** stos indeksów; cofnięcie = ponowne dotknięcie (ruch jest samoodwrotny).
-- **Poziomy:** 3×3 prosty, 3×3 kilka ruchów (domyślny), 4×4 kilka ruchów, 5×5 losowy, 6×6 losowy, 7×7 losowy.
+- **Poziomy:** 3×3 prosty, 3×3 kilka ruchów, 4×4 kilka ruchów (Średni, domyślny), 5×5 losowy, 6×6 losowy, 7×7 losowy.
 - **CSS:** zgaszone `#1d2850`; zapalone `#ffd166` z poświatą i kropką `rgba(80,55,0,.45)`; podpowiedź — pulsujący `outline` w kolorze akcentu.
 
 ### 6.4. Visual Memory (`visual-memory.js`)
 
-- **Poziomy:** 3×3/2/4 s, 3×3/3/3 s (domyślny), 4×4/5/3 s, 5×5/8/2,5 s, 6×6/11/2 s, 7×7/16/2 s. `normalize`: liczba pól 1…n²−1.
+- **Poziomy:** 3×3/2/4 s, 3×3/3/3 s, 4×4/5/3 s (Średni, domyślny), 5×5/8/2,5 s, 6×6/11/2 s, 7×7/16/2 s. `normalize`: liczba pól 1…n²−1.
 - **Przebieg:** `present()` → 900 ms → klasy `shown` → czas pokazu (lub przycisk „Ukryj wzór”) → `hidePattern()` → faza `input`.
 - **Tryb „całość”:** zaznaczanie/odznaczanie (maks. `count`), „Sprawdź” aktywny przy `selected.size === count`. Ocena: `hit` (zaznaczone i we wzorze), `miss` (zaznaczone, spoza wzoru), `missed` (we wzorze, niezaznaczone). Poprawnie ⇔ zbiory równe.
 - **Tryb „od razu”:** każde dotknięcie → `hit` lub `miss`; koniec po odnalezieniu wszystkich.
@@ -274,6 +274,7 @@ Wszystkie gry: brak punktacji i liczników prób, brak limitu czasu odpowiedzi, 
 
 ### 6.5. Chimp Test (`chimp-test.js`)
 
+- **Poziomy:** 3×3/3, 4×4/4, 5×5/6 (Średni, domyślny), 6×6/8, 6×6/10, 7×7/12 (rozmiar planszy/liczba znaczników).
 - **Rozmieszczenie (`place`):** losowe pola z odstępami — najpierw bez sąsiedztwa w 8 kierunkach, potem w 4, na końcu bez ograniczeń (po 60 prób na tryb).
 - **Kolejność:** `orderList()` = `[0..count-1]` lub odwrócona; etykieta `k+1` albo litera `A…`.
 - **Fazy:** `preview` (liczby widoczne; tryb „po dotknięciu pierwszej” — dotknięcie innego znacznika wyświetla przypomnienie) → `input` (pozostałe znaczniki `covered`) → `result`. W trybie czasowym wszystkie znaczniki zakrywają się po 3/5 s.
@@ -282,6 +283,7 @@ Wszystkie gry: brak punktacji i liczników prób, brak limitu czasu odpowiedzi, 
 
 ### 6.6. Odd One Out (`odd-one-out.js`)
 
+- **Poziomy:** plansze 3×3, 4×4, 5×5 (Średni, domyślny), 6×6, 8×8; rodzaj różnicy „zgodny z poziomem” (`auto`).
 - **Rodzaje różnic** (`TYPES`, każdy `make(subtle)` → `{common, odd, explain, hint}` jako fragmenty SVG 0..100):
   `shape` (dwa różne kształty z `BOLD_SHAPES`), `direction` (strzałka obrócona o 90/180/270°, subtelnie ±45°), `fill` (kontur vs wypełnienie), `color` (pary kontrastowe niebieski/pomarańczowy itp.; subtelnie ten sam odcień HSL z jasnością 58% vs 73% lub 44%), `size` (skala 0,68, subtelnie 0,84), `dots` (kwadrat z 1 vs 2 kropkami, subtelnie 3 vs 4), `mirror` (asymetryczna figura i jej odbicie, wspólny obrót), `rotate` (obrót ±90° asymetrycznej figury), `detail` (okrąg z kreską vs bez), `letters` (pary znaków O/Q, E/F, P/R, C/G, b/d, p/q, M/N, 3/8, 5/6, V/Y, U/V, I/T), `gap` (pierścień Landolta — przerwa 48° w innym kierunku; subtelnie 45°/90°).
 - Figury asymetryczne (`ASYM`): „F”, „L”, „flaga”, „Z” — żadna nie ma symetrii obrotowej 90°, więc obrót i odbicie zawsze dają inny obraz.
@@ -292,7 +294,7 @@ Wszystkie gry: brak punktacji i liczników prób, brak limitu czasu odpowiedzi, 
 
 - **Ciąg:** `digits` jako tekst (cyfry 0–9 z powtórzeniami, zero na początku dozwolone).
 - **Czas „Dopasowany”** (`autoTime`): ≤3 → 4 s, ≤5 → 5 s, ≤7 → 6 s, ≤10 → 8 s, ≤14 → 10 s, więcej → 15 s.
-- **Poziomy:** długość 3, 5 (domyślny), 7, 9, 12, 17. Opcja czasu jest ukryta przy pokazie „cyfra po cyfrze” (1000 ms cyfra + 250 ms przerwy).
+- **Poziomy:** długość 3, 5, 7 (Średni, domyślny), 9, 12, 17. Opcja czasu jest ukryta przy pokazie „cyfra po cyfrze” (1000 ms cyfra + 250 ms przerwy).
 - **Wpisywanie:** własna klawiatura 3 × 4 (`1–9`, `⌫`, `0`, `Wyczyść`) + obsługa klawiatury fizycznej (`keydown`, usuwana w `destroy`). Maks. `length` cyfr; brak automatycznego zatwierdzania.
 - **Sprawdzenie:** niepełna odpowiedź → komunikat o liczbie brakujących cyfr (bez oceny); pełna → porównanie z `expected()` (odwrócony ciąg w trybie „Wstecz”). Błąd → dwa wiersze (oryginał i odpowiedź) z pozycjami różniącymi się w klasie `diff`.
 - **+1 cyfra:** `values.length++`, aktualizacja `--chars` i paska ustawień (zmiana trafia do pamięci sesji).
@@ -305,7 +307,7 @@ Wszystkie gry: brak punktacji i liczników prób, brak limitu czasu odpowiedzi, 
   2. `cut(path, k, minLen)` — podział na `k` odcinków o długości ≥ 3 (lub ≥ 2, gdy pól jest mało); nadwyżka rozdzielana losowymi porcjami 1–3.
   3. Odrzucane są podziały, w których końce pary sąsiadują ze sobą (do 60 ścieżek × 8 podziałów).
   Końce odcinków to punkty par; odcinki razem pokrywają planszę, więc rozwiązanie zawsze istnieje. Akceptowane jest każde rozwiązanie zgodne z regułami.
-- **Poziomy:** 4×4/3 pary, 5×5/5 (domyślny), 6×6/6, 7×7/8, 8×8/10, 9×9/12. Maks. par: `min(12, ⌊n²/3⌋)`.
+- **Poziomy:** 4×4/3 pary, 5×5/5, 6×6/6 (Średni, domyślny), 7×7/8, 8×8/10, 9×9/12. Maks. par: `min(12, ⌊n²/3⌋)`.
 - **Stan:** `ends[p] = [a, b]`, `endAt[cell]`, `paths[p]` (lista pól od punktu startowego), `undoStack` (migawki, maks. 200).
 - **Dotyk (pointer events + `setPointerCapture`):**
   - `pointerdown` na punkcie → nowa trasa `[punkt]` (stara usuwana); na środku trasy → ucięcie za tym polem; na pustym polu → nic.
@@ -320,7 +322,8 @@ Wszystkie gry: brak punktacji i liczników prób, brak limitu czasu odpowiedzi, 
 
 `tests/e2e-android.js` — skrypt Node.js (Playwright + Chromium), uruchamiany poleceniem `node tests/e2e-android.js`. Sam uruchamia serwer plików na wolnym porcie i emuluje **Pixel 7** (Chrome na Androidzie, ekran dotykowy). Sprawdza m.in.:
 
-- menu (8 gier, domyślne wyciszenie, brak poziomego przewijania);
+- menu (8 gier, tytuł „Gry Pamięciowe” w stronie i manifeście, domyślne wyciszenie, brak poziomego przewijania);
+- domyślny poziom „Średni” w każdej grze (tekst paska ustawień w świeżej sesji);
 - każdą grę: poprawne rozwiązanie i pomyłkę (stan gry odczytywany przez `MG.app.current.instance`);
 - dźwięk: brak `AudioContext` przy wyciszeniu, utworzenie po włączeniu, zamknięcie po ponownym wyciszeniu (konstruktor podmieniany skryptem `addInitScript`);
 - przycisk „Wstecz” (zamyka okno zasad, wraca do menu);
@@ -336,7 +339,7 @@ Zrzuty ekranu: `tests/screenshots/` (ignorowane przez git). Wynik: lista PASS/FA
 
 ### 8.1. Dodanie nowej gry
 
-1. `js/games/<id>.js` z wywołaniem `MG.registerGame` zgodnym z 5.2.
+1. `js/games/<id>.js` z wywołaniem `MG.registerGame` zgodnym z 5.2 (z poziomem `medium` o etykiecie „Średni”, którego wartości są w `defaults`).
 2. `css/games/<id>.css`.
 3. Dopisanie `<link>` i `<script>` w `index.html` (pozycja skryptu = miejsce w menu).
 4. Dopisanie obu plików do `APP_FILES` w `sw.js` i zwiększenie `CACHE_NAME`.
@@ -348,7 +351,7 @@ Repozytorium → **Settings → Pages → Source: Deploy from a branch → main 
 
 ### 8.3. Odtworzenie aplikacji 1:1
 
-1. Utworzyć strukturę z rozdziału 2 i `index.html` zgodnie z 2.1 (meta `viewport` z `viewport-fit=cover`, `theme-color #121a33`, `color-scheme dark`).
+1. Utworzyć strukturę z rozdziału 2 i `index.html` zgodnie z 2.1 (tytuł i `application-name` „Gry Pamięciowe”, meta `viewport` z `viewport-fit=cover`, `theme-color #121a33`, `color-scheme dark`).
 2. Zaimplementować rdzeń wg rozdziału 4 (szczególnie: timery anulowane zbiorowo, audio tworzone dopiero po wyłączeniu wyciszenia, modal z obsługą historii, zabezpieczenie dotknięć).
 3. Zaimplementować `app.js` wg rozdziału 5.
 4. Zaimplementować gry wg rozdziału 6 (parametry poziomów, komunikaty i algorytmy generatorów są tam podane w całości; teksty zasad i komunikatów — zob. instrukcję użytkownika).

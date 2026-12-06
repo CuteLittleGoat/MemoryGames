@@ -43,7 +43,7 @@
     var screen = el('section', { class: 'screen menu-screen' },
       el('header', { class: 'menu-header' },
         el('div', { class: 'menu-title' },
-          el('h1', { text: 'Gry pamięciowe i logiczne' }),
+          el('h1', { text: 'Gry Pamięciowe' }),
           el('p', { text: 'Ćwicz pamięć i koncentrację we własnym tempie' })
         ),
         menuMute
@@ -55,7 +55,7 @@
       )
     );
     appRoot.appendChild(screen);
-    document.title = 'Gry pamięciowe i logiczne';
+    document.title = 'Gry Pamięciowe';
   }
 
   /* ---------- Uruchamianie gry ---------- */
@@ -87,7 +87,7 @@
     });
     current = { game: game, shell: shell, instance: null };
     appRoot.appendChild(shell.root);
-    document.title = game.title + ' — Gry pamięciowe i logiczne';
+    document.title = game.title + ' — Gry Pamięciowe';
     startGame(initialValues(game));
   }
 

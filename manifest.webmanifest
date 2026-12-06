@@ -1,6 +1,6 @@
 {
-  "name": "Gry pamięciowe i logiczne",
-  "short_name": "Gry pamięci",
+  "name": "Gry Pamięciowe",
+  "short_name": "Gry Pamięciowe",
   "description": "Spokojne gry ćwiczące pamięć, koncentrację i logiczne myślenie. Bez punktów i bez limitu czasu.",
   "lang": "pl",
   "start_url": "./index.html",

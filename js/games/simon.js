@@ -75,8 +75,8 @@
         options: [{ value: 'each', label: 'Po każdym dotknięciu' }, { value: 'end', label: 'Po całej sekwencji', hint: 'można cofać wskazania' }]
       }
     ],
-    defaults: { pads: 4, length: 5, tempo: 'slow', mode: 'grow', order: 'forward', check: 'each' },
-    // Opis na przycisku ustawień: „do 5 elementów” (narastająca) lub „5 elementów” (niezależne)
+    defaults: { pads: 6, length: 7, tempo: 'medium', mode: 'grow', order: 'forward', check: 'each' },
+    // Opis na przycisku ustawień: „do 7 elementów” (narastająca) lub „7 elementów” (niezależne)
     summary: function (v) {
       var len = v.mode === 'grow'
         ? 'do ' + v.length + ' ' + U.plural(v.length, 'elementu', 'elementów', 'elementów')

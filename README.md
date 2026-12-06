@@ -1,4 +1,4 @@
-# Gry pamięciowe i logiczne — instrukcja użytkownika
+# Gry Pamięciowe — instrukcja użytkownika
 
 Zestaw ośmiu spokojnych gier, które ćwiczą pamięć, koncentrację, spostrzegawczość i logiczne myślenie. Aplikacja działa w przeglądarce telefonu (przede wszystkim Chrome na Androidzie) i jest w całości po polsku.
 
@@ -51,7 +51,9 @@ Dzięki temu aplikacja uruchamia się jak zwykła aplikacja — pełnym ekranem,
 1. Otwórz stronę w Chrome.
 2. Dotknij menu Chrome (trzy kropki w prawym górnym rogu).
 3. Wybierz **Dodaj do ekranu głównego** albo **Zainstaluj aplikację**.
-4. Potwierdź. Na ekranie głównym pojawi się ikona **Gry pamięci** (granatowy kwadrat z kolorowymi polami).
+4. Potwierdź. Na ekranie głównym pojawi się ikona **Gry Pamięciowe** (granatowy kwadrat z kolorowymi polami).
+
+Jeżeli skrót był dodany wcześniej pod starą nazwą, Chrome sam zaktualizuje nazwę zainstalowanej aplikacji przy kolejnych uruchomieniach (może to potrwać do kilku dni). Aby zmienić ją od razu, usuń skrót i dodaj go ponownie. Na niektórych telefonach z gęstą siatką ikon dłuższa nazwa może być pod ikoną skrócona wielokropkiem — zależy to od ekranu głównego telefonu, nie od aplikacji.
 
 ### 1.3. Granie bez internetu
 
@@ -63,11 +65,11 @@ Po pierwszym otwarciu strony (z internetem) telefon zapamiętuje pliki aplikacji
 
 Menu główne to pierwszy ekran po uruchomieniu.
 
-- **Tytuł „Gry pamięciowe i logiczne”** u góry.
+- **Tytuł „Gry Pamięciowe”** u góry.
 - **Przycisk z głośnikiem** (prawy górny róg) — włącza i wyłącza dźwięk (patrz [3.2](#32-przycisk-dźwięku-wycisz)).
 - **Lista ośmiu gier.** Każda pozycja ma ikonę, angielską nazwę gry, polski podtytuł i jednozdaniowy opis.
 
-**Dotknij wybranej gry**, aby ją otworzyć. Gra startuje od razu na domyślnym poziomie trudności.
+**Dotknij wybranej gry**, aby ją otworzyć. Każda gra startuje na poziomie **Średni** — łatwiejszy lub trudniejszy wybierzesz w panelu ustawień.
 
 ---
 
@@ -81,7 +83,7 @@ Każda gra ma taki sam układ ekranu (od góry):
 | **Nazwa gry** | u góry, obok strzałki | Angielska nazwa i polski podtytuł. |
 | **Przycisk „?”** | prawy górny róg | Otwiera okno z zasadami gry. Zamykasz je przyciskiem **Rozumiem**, krzyżykiem albo systemowym przyciskiem „Wstecz”. |
 | **Przycisk z głośnikiem** | prawy górny róg | Włącza / wyłącza dźwięk. |
-| **Pasek ustawień** | pod nazwą gry | Pokazuje bieżący poziom i parametry (np. „Łatwy · 4 pola · do 5 elementów”). Dotknięcie (lub napis **Zmień**) otwiera panel ustawień. |
+| **Pasek ustawień** | pod nazwą gry | Pokazuje bieżący poziom i parametry (np. „Średni · 6 pól · do 7 elementów”). Dotknięcie (lub napis **Zmień**) otwiera panel ustawień. |
 | **Komunikat** | pod paskiem ustawień | Mówi, co się teraz dzieje i co zrobić (patrz [3.4](#34-kolory-komunikatów)). |
 | **Plansza** | środek ekranu | Właściwa gra. |
 | **Przyciski akcji** | dół ekranu | Np. **Start**, **Nowa plansza**, **Cofnij** — zależnie od gry i sytuacji. |
@@ -105,14 +107,14 @@ Każda gra ma taki sam układ ekranu (od góry):
 
 Po dotknięciu paska ustawień otwiera się panel (na telefonie wysuwa się od dołu ekranu).
 
-- **Poziom** — gotowe zestawy parametrów, od **Wprowadzającego** do **Zaawansowanego** (w niektórych grach także **Rozszerzony** / **Bardzo trudny**). Pod nazwą poziomu widać jego główne parametry.
+- **Poziom** — gotowe zestawy parametrów, od **Wprowadzającego** do **Zaawansowanego** (w niektórych grach także **Rozszerzony** / **Bardzo trudny**). Pod nazwą poziomu widać jego główne parametry. Domyślnie w każdej grze wybrany jest poziom **Średni**.
 - **Pozostałe opcje** — zależą od gry (opisane przy każdej grze poniżej). Opcję wybiera się dotknięciem; wybrana jest podświetlona na niebiesko.
 - **Przyciski „−” i „+”** zmieniają liczbę (np. długość sekwencji).
 - Jeśli zmienisz parametr tak, że nie pasuje do żadnego poziomu, pojawi się napis **„Własne ustawienia”** — to normalne.
 - **Zastosuj** — zamyka panel i **zaczyna grę od nowa** z nowymi ustawieniami.
 - **Anuluj**, krzyżyk, dotknięcie poza panelem lub „Wstecz” — zamyka panel **bez zmian**.
 
-Ustawienia są pamiętane, dopóki aplikacja jest otwarta (np. po przejściu do innej gry i powrocie). Po zamknięciu lub odświeżeniu strony wracają domyślne.
+Ustawienia są pamiętane, dopóki aplikacja jest otwarta (np. po przejściu do innej gry i powrocie). Po zamknięciu lub odświeżeniu strony wracają domyślne (poziom Średni).
 
 ### 3.4. Kolory komunikatów
 
