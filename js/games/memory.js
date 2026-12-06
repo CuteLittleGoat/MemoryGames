@@ -11,9 +11,93 @@
   var el = MG.ui.el;
   var U = MG.utils;
 
-  // Obrazki (emoji) — 24 wyraźnie różne motywy, wystarczają na największą planszę 6 × 8
-  var PICTURES = ['🍎', '🍌', '🍇', '🍓', '🍒', '🍋', '🥕', '🌽', '🍄', '🌻', '🌵', '🌲',
-    '🐶', '🐱', '🐭', '🐰', '🦊', '🐻', '🐼', '🐸', '🐵', '🐧', '🐢', '🐙'];
+  /*
+   * Klasyczne karty do gry: talia 52 kart (4 kolory × 13 wartości). Największa plansza (6 × 8)
+   * potrzebuje 24 par, więc talia wystarcza z zapasem; na każdą planszę losowane są różne karty,
+   * a para to dwie identyczne karty (ta sama wartość i ten sam kolor).
+   * Awers rysowany jest w SVG (viewBox 100 × 140 — proporcje prawdziwej karty 5 : 7):
+   * narożniki z wartością i kolorem, pośrodku klasyczny układ symboli (2–10), duży symbol (as)
+   * albo ramka z literą i koroną (figury). Na małych kartach (gęste plansze) CSS pokazuje zamiast
+   * tego wersję uproszczoną: duża wartość i duży symbol — patrz memory.css.
+   */
+  var SUITS = [
+    { name: 'kier', red: true,   // ♥
+      shape: '<path d="M50 90 C22 68 6 50 9 31 C12 14 36 8 50 27 C64 8 88 14 91 31 C94 50 78 68 50 90 Z"/>' },
+    { name: 'karo', red: true,   // ♦
+      shape: '<path d="M50 4 Q66 30 86 50 Q66 70 50 96 Q34 70 14 50 Q34 30 50 4 Z"/>' },
+    { name: 'pik', red: false,   // ♠
+      shape: '<path d="M50 4 C38 24 8 38 9 60 C10 78 34 84 46 70 C45 82 40 90 31 96 H69 C60 90 55 82 54 70 C66 84 90 78 91 60 C92 38 62 24 50 4 Z"/>' },
+    { name: 'trefl', red: false, // ♣
+      shape: '<circle cx="50" cy="28" r="19"/><circle cx="28" cy="58" r="19"/><circle cx="72" cy="58" r="19"/>' +
+        '<circle cx="50" cy="52" r="10"/><path d="M46 56 C46 76 41 88 31 96 H69 C59 88 54 76 54 56 Z"/>' }
+  ];
+  var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  var DECK_SIZE = SUITS.length * RANKS.length;   // 52
+  var RED = '#c62828', BLACK = '#1d2230';
+
+  // Symbol koloru wyśrodkowany w (x, y), o boku s; rot — symbol odwrócony (dolna połowa karty)
+  function suitAt(suit, x, y, s, rot) {
+    return '<g transform="translate(' + (x - s / 2) + ' ' + (y - s / 2) + ') scale(' + (s / 100) + ')' +
+      (rot ? ' rotate(180 50 50)' : '') + '">' + suit.shape + '</g>';
+  }
+
+  // Klasyczne rozmieszczenie symboli dla kart 2–10 (kolumny L/środek/P, wiersze od góry do dołu)
+  var XL = 32, XC = 50, XR = 68, T = 30, B = 110, M = 70, Q1 = 56.67, Q3 = 83.33;
+  var PIPS = {
+    2: [[XC, T], [XC, B]],
+    3: [[XC, T], [XC, M], [XC, B]],
+    4: [[XL, T], [XR, T], [XL, B], [XR, B]],
+    5: [[XL, T], [XR, T], [XC, M], [XL, B], [XR, B]],
+    6: [[XL, T], [XR, T], [XL, M], [XR, M], [XL, B], [XR, B]],
+    7: [[XL, T], [XR, T], [XC, 50], [XL, M], [XR, M], [XL, B], [XR, B]],
+    8: [[XL, T], [XR, T], [XC, 50], [XL, M], [XR, M], [XC, 90], [XL, B], [XR, B]],
+    9: [[XL, T], [XR, T], [XL, Q1], [XR, Q1], [XC, M], [XL, Q3], [XR, Q3], [XL, B], [XR, B]],
+    10: [[XL, T], [XR, T], [XC, 43.33], [XL, Q1], [XR, Q1], [XL, Q3], [XR, Q3], [XC, 96.67], [XL, B], [XR, B]]
+  };
+
+  // Korony figur (K — ostra, Q — z kulkami); walet bez korony
+  var CROWNS = {
+    K: '<path d="M35 45 L33 29 L42 37 L50 27 L58 37 L67 29 L65 45 Z"/>',
+    Q: '<path d="M36 45 L35 33 L43 38 L50 31 L57 38 L65 33 L64 45 Z"/>' +
+      '<circle cx="35" cy="32" r="2.6"/><circle cx="50" cy="30" r="2.6"/><circle cx="65" cy="32" r="2.6"/>'
+  };
+
+  function rankText(rank, x, y, size) {
+    // „10” jest szersze — ściśnięte do szerokości jednej litery, żeby zmieściło się w narożniku
+    var squeeze = rank === '10' ? ' textLength="' + (size * 0.95) + '" lengthAdjust="spacingAndGlyphs"' : '';
+    return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" text-anchor="middle"' + squeeze + '>' + rank + '</text>';
+  }
+
+  function cardFaceHtml(index) {
+    var suit = SUITS[Math.floor(index / RANKS.length)];
+    var rank = RANKS[index % RANKS.length];
+    var color = suit.red ? RED : BLACK;
+    var corner = rankText(rank, 12, 22, 19) + suitAt(suit, 12, 32, 12, false);
+    var center;
+    if (rank === 'A') {
+      center = suitAt(suit, 50, 70, 46, false);
+    } else if (CROWNS[rank] || rank === 'J') {
+      center = '<rect x="23" y="19" width="54" height="102" rx="5" fill="' + (suit.red ? '#fdecea' : '#eceef4') +
+        '" stroke="currentColor" stroke-width="1.6"/>' +
+        (CROWNS[rank] || '') + rankText(rank, 50, rank === 'J' ? 80 : 84, 40) + suitAt(suit, 50, rank === 'J' ? 98 : 103, 18, false);
+    } else {
+      center = PIPS[rank].map(function (p) { return suitAt(suit, p[0], p[1], 17, p[1] > M); }).join('');
+    }
+    var full = '<svg class="pc-full" viewBox="0 0 100 140" aria-hidden="true" style="color:' + color + '">' +
+      '<g fill="currentColor" font-family="Roboto, \'Noto Sans\', Arial, sans-serif" font-weight="700">' +
+      corner + '<g transform="rotate(180 50 70)">' + corner + '</g>' + center + '</g></svg>';
+    var compact = '<span class="pc-compact" style="color:' + color + '" aria-hidden="true">' +
+      '<span class="pc-rank">' + rank + '</span>' +
+      '<svg class="pc-suit" viewBox="0 0 100 100"><g fill="currentColor">' + suit.shape + '</g></svg></span>';
+    return full + compact;
+  }
+
+  // Nazwa karty do opisu dla czytników ekranu, np. „10 kier”, „as pik”
+  var RANK_NAMES = { A: 'as', J: 'walet', Q: 'dama', K: 'król' };
+  function cardName(index) {
+    var rank = RANKS[index % RANKS.length];
+    return (RANK_NAMES[rank] || rank) + ' ' + SUITS[Math.floor(index / RANKS.length)].name;
+  }
 
   // Pary skojarzeniowe: wielka i mała litera (bez I/L, które łatwo pomylić z „l”)
   var LETTERS = 'ABCDEFGHJKMNOPQRSTUVWXYZ'.split('');
@@ -87,7 +171,7 @@
       {
         id: 'symbols', label: 'Rodzaj kart', type: 'choice',
         options: [
-          { value: 'pictures', label: 'Obrazki', hint: 'identyczne pary' },
+          { value: 'cards', label: 'Karty do gry', hint: 'identyczne pary' },
           { value: 'similar', label: 'Podobne symbole', hint: 'strzałki i kropki' },
           { value: 'letters', label: 'Litery A–a', hint: 'wielka + mała litera' }
         ]
@@ -111,19 +195,25 @@
         options: [{ value: 'stay', label: 'Pozostają odkryte' }, { value: 'remove', label: 'Znikają', hint: 'miejsca zostają puste' }]
       }
     ],
-    defaults: { size: '4x4', symbols: 'pictures', hide: 1500, preview: 0, found: 'stay' },
+    defaults: { size: '4x4', symbols: 'cards', hide: 1500, preview: 0, found: 'stay' },
+    normalize: function (v) {
+      if (['cards', 'similar', 'letters'].indexOf(v.symbols) < 0) v.symbols = 'cards';
+      return v;
+    },
     summary: function (v) {
       var s = SIZES[v.size];
-      var kind = { pictures: 'obrazki', similar: 'podobne symbole', letters: 'litery A–a' }[v.symbols];
+      var kind = { cards: 'karty do gry', similar: 'podobne symbole', letters: 'litery A–a' }[v.symbols];
       return s.cols + ' × ' + s.rows + ' · ' + kind;
     }
   };
 
   var help = [
-    '<p>Wszystkie karty leżą zakryte. Każdy obrazek występuje na <b>dwóch</b> kartach. Odnajdź wszystkie pary.</p>',
+    '<p>Wszystkie karty leżą zakryte. Każda karta występuje <b>dwa razy</b>. Odnajdź wszystkie pary.</p>',
+    '<p>Domyślnie grasz klasycznymi kartami do gry. Para to dwie <b>identyczne</b> karty: ta sama wartość (as, 2–10, walet J, dama Q, król K) ' +
+      'i ten sam kolor (kier ♥, karo ♦, pik ♠, trefl ♣). Uwaga na karty podobne — np. 7♥ i 7♦ to nie para.</p>',
     '<h3>Jak grać</h3>',
     '<ol><li>Dotknij karty — odwróci się.</li><li>Dotknij drugiej karty.</li>',
-    '<li>Jeśli obrazki są takie same, para zostaje odkryta.</li>',
+    '<li>Jeśli karty są takie same, para zostaje odkryta.</li>',
     '<li>Jeśli są różne, po chwili obie karty się zakryją. Zapamiętaj, gdzie leżały!</li></ol>',
     '<p>Nietrafiona para to nie błąd — to wskazówka. Nie ma limitu prób ani licznika ruchów.</p>',
     '<h3>Przyciski</h3>',
@@ -154,12 +244,12 @@
         return '<span class="memory-letter">' + (copy === 0 ? L : L.toLowerCase()) + '</span>';
       }
       if (v.symbols === 'similar') return SIMILAR[pair];
-      return '<span class="memory-emoji">' + PICTURES[pair] + '</span>';
+      return cardFaceHtml(pair);
     }
 
     // Nowe losowe rozmieszczenie kart
     function newLayout() {
-      var pairs = U.shuffle(U.range(v.symbols === 'similar' ? SIMILAR.length : (v.symbols === 'letters' ? LETTERS.length : PICTURES.length))).slice(0, pairCount);
+      var pairs = U.shuffle(U.range(v.symbols === 'similar' ? SIMILAR.length : (v.symbols === 'letters' ? LETTERS.length : DECK_SIZE))).slice(0, pairCount);
       var deck = [];
       pairs.forEach(function (p) { deck.push({ pair: p, copy: 0 }); deck.push({ pair: p, copy: 1 }); });
       layout = U.shuffle(deck);
@@ -193,15 +283,22 @@
         cards.forEach(function (c) { c.classList.remove('flipped'); });
         state.previewing = false;
       }
-      shell.setStatus(v.symbols === 'letters'
-        ? 'Odkrywaj po dwie karty. Para to wielka i mała ta sama litera (np. A i a).'
-        : 'Odkrywaj po dwie karty i szukaj par takich samych symboli.', 'go');
+      shell.setStatus({
+        cards: 'Odkrywaj po dwie karty i szukaj par identycznych kart (ta sama wartość i kolor).',
+        letters: 'Odkrywaj po dwie karty. Para to wielka i mała ta sama litera (np. A i a).',
+        similar: 'Odkrywaj po dwie karty i szukaj par takich samych symboli.'
+      }[v.symbols], 'go');
       renderActions();
     }
 
     function setFlipped(i, on) {
       cards[i].classList.toggle('flipped', on);
-      cards[i].setAttribute('aria-label', 'Karta ' + (i + 1) + (on ? ', odkryta' : ', zakryta'));
+      cards[i].setAttribute('aria-label', 'Karta ' + (i + 1) + (on ? ', odkryta' + faceName(i) : ', zakryta'));
+    }
+
+    // Opis odkrytej karty dla czytników ekranu (tylko karty do gry, np. „, 10 kier”)
+    function faceName(i) {
+      return v.symbols === 'cards' ? ', ' + cardName(layout[i].pair) : '';
     }
 
     function coverPair() {
@@ -239,7 +336,7 @@
         timers.after(250, function () {
           [f, s].forEach(function (k) {
             cards[k].classList.add('found');
-            cards[k].setAttribute('aria-label', 'Karta ' + (k + 1) + ', odnaleziona para');
+            cards[k].setAttribute('aria-label', 'Karta ' + (k + 1) + ', odnaleziona para' + faceName(k));
             if (v.found === 'remove') cards[k].classList.add('removed');
           });
         });
@@ -286,7 +383,11 @@
     subtitle: 'Odnajdywanie par',
     short: 'Odkrywaj karty i zapamiętuj, gdzie leżą pary.',
     accent: '#ff9f5a',
-    icon: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="9" width="17" height="24" rx="3" fill="#ff9f5a" transform="rotate(-8 13 21)"/><rect x="24" y="14" width="17" height="24" rx="3" fill="#fff3e6"/><circle cx="32.5" cy="26" r="4.5" fill="#ff9f5a"/></svg>',
+    icon: '<svg viewBox="0 0 48 48" aria-hidden="true">' +
+      '<g transform="rotate(-10 14 22)"><rect x="4" y="8" width="19" height="27" rx="3" fill="#f3f1ea"/><rect x="6" y="10" width="15" height="23" rx="2" fill="#2c4596"/></g>' +
+      '<rect x="22" y="12" width="20" height="28" rx="3" fill="#fffdf8"/>' +
+      '<text x="26.5" y="20.5" font-size="8" font-weight="700" font-family="Roboto, Arial, sans-serif" fill="#c62828" text-anchor="middle">A</text>' +
+      '<path d="M32 33.5 C27.5 30 25 27.3 25.5 24.5 C26 22 29.6 21.2 32 24 C34.4 21.2 38 22 38.5 24.5 C39 27.3 36.5 30 32 33.5 Z" fill="#c62828"/></svg>',
     help: help,
     settings: settings,
     mount: mount

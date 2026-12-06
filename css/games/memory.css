@@ -1,26 +1,28 @@
 /*
  * memory.css — plansza gry Memory.
  * Karta = przycisk z wewnętrznym elementem obracanym w 3D (rewers / awers).
+ * Karty mają proporcje prawdziwych kart do gry (5 : 7, --card-ratio = wysokość / szerokość).
  * Szerokość planszy liczona tak, by cała siatka cols × rows zmieściła się na ekranie telefonu.
  */
 
 .memory-board {
-  width: max(220px, min(94vw, 560px, calc((100vh - var(--chrome-h)) * var(--cols) / var(--rows))));
+  --card-ratio: 1.4;
+  width: max(220px, min(94vw, 560px, calc((100vh - var(--chrome-h)) * var(--cols) / (var(--rows) * var(--card-ratio)))));
 }
 @supports (height: 100dvh) {
   .memory-board {
-    width: max(220px, min(94vw, 560px, calc((100dvh - var(--chrome-h)) * var(--cols) / var(--rows))));
+    width: max(220px, min(94vw, 560px, calc((100dvh - var(--chrome-h)) * var(--cols) / (var(--rows) * var(--card-ratio)))));
   }
 }
 
 .memory-card {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 5 / 7;
   border: 0;
   padding: 0;
   background: transparent;
   perspective: 700px;
   cursor: pointer;
-  container-type: size;          /* pozwala skalować symbol względem rozmiaru karty (cqmin) */
+  container-type: size;          /* pozwala skalować symbol względem rozmiaru karty (cq*) */
   touch-action: manipulation;
   transition: opacity .35s, transform .35s;
 }
@@ -41,19 +43,29 @@
 .memory-face {
   position: absolute;
   inset: 0;
-  border-radius: 12%;
+  border-radius: 10% / 7.14%;    /* równe zaokrąglenie narożników przy proporcjach 5 : 7 */
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   display: grid;
   place-items: center;
+  overflow: hidden;
 }
 
-/* Rewers — jednakowy dla wszystkich kart */
+/* Rewers — klasyczny: jasna ramka i granatowa kratka, jednakowy dla wszystkich kart */
 .memory-back {
-  background:
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.16) 0 18%, transparent 19%),
-    repeating-linear-gradient(45deg, #3a4f9a 0 8%, #33468b 8% 16%);
-  border: 2px solid rgba(255, 255, 255, 0.12);
+  background: #f3f1ea;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+.memory-back::before {
+  content: '';
+  position: absolute;
+  inset: 5% 7%;                  /* ramka równej grubości (7% szerokości = 5% wysokości) */
+  border-radius: 7% / 5%;
+  background-color: #2c4596;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.24) 0 1.5px, transparent 1.5px 8px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.24) 0 1.5px, transparent 1.5px 8px);
+  box-shadow: inset 0 0 0 2px #2c4596, inset 0 0 0 3px rgba(255, 255, 255, 0.35);
 }
 
 /* Awers — jasne tło z symbolem */
@@ -64,9 +76,33 @@
   border: 2px solid transparent;
 }
 
-.memory-emoji { font-size: 58cqmin; line-height: 1; }
 .memory-letter { font-size: 56cqmin; line-height: 1; font-weight: 750; color: #26346f; font-family: var(--font); }
-.memory-front svg { width: 72%; height: 72%; }
+.memory-front > svg { width: 72%; height: 72%; }
+
+/* ---------- Karty do gry ---------- */
+.memory-cards .memory-front {
+  background: #fffdf8;
+  border: 1px solid #cfc8b8;
+}
+.memory-front > svg.pc-full { width: 100%; height: 100%; display: block; }
+.pc-compact { display: none; }
+
+/* Gęste plansze (wąskie karty): zamiast pełnego awersu duża wartość i duży symbol — czytelne z daleka */
+@container (max-width: 69px) {
+  .memory-front > svg.pc-full { display: none; }
+  .pc-compact {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2cqh;
+    font-family: var(--font);
+    font-weight: 750;
+    line-height: 1;
+  }
+  .pc-rank { font-size: min(52cqw, 36cqh); letter-spacing: -0.05em; }
+  .pc-suit { width: min(54cqw, 36cqh); height: min(54cqw, 36cqh); }
+}
 
 /* Odnaleziona para — zielona ramka */
 .memory-card.found .memory-front {

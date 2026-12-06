@@ -193,6 +193,17 @@ async function chooseOption(page, settingLabel, optionLabel) {
     /* ===== Memory ===== */
     await openGame(page, base, 'memory');
     const layout = await inst(page, 'i.layout');
+    // Domyślnie klasyczne karty do gry: 8 różnych kart z talii 52, każda dwa razy
+    const deck = await page.evaluate(() => ({
+      faces: document.querySelectorAll('.memory-front svg.pc-full').length,
+      cards: document.querySelectorAll('.memory-card').length,
+      ids: MG.app.current.instance.layout
+    }));
+    const counts = {};
+    deck.ids.forEach((id) => { counts[id] = (counts[id] || 0) + 1; });
+    check('memory: karty do gry (8 różnych kart z talii, każda dwa razy)',
+      deck.faces === 16 && deck.cards === 16 && Object.keys(counts).length === 8 &&
+      Object.values(counts).every((n) => n === 2) && deck.ids.every((id) => id >= 0 && id < 52));
     const firstPair = layout[0];
     const other = layout.findIndex((p) => p !== firstPair);
     await page.locator('.memory-card').nth(0).tap();
@@ -213,6 +224,12 @@ async function chooseOption(page, settingLabel, optionLabel) {
     await page.screenshot({ path: path.join(SHOTS, 'memory.png') });
     await chooseLevel(page, 'Bardzo trudny');
     check('memory: 6 × 8 = 48 kart', (await page.$$('.memory-card')).length === 48);
+    // Wąskie karty: uproszczony awers (duża wartość i symbol) zamiast pełnego
+    const compact = await page.evaluate(() => {
+      const f = document.querySelector('.memory-front');
+      return getComputedStyle(f.querySelector('.pc-compact')).display === 'flex' && getComputedStyle(f.querySelector('.pc-full')).display === 'none';
+    });
+    check('memory: 6 × 8 — czytelny uproszczony awers kart', compact);
     check('memory: plansza 6 × 8 mieści się w szerokości', await noOverflow(page));
     await chooseOption(page, 'Rodzaj kart', 'Litery');
     check('memory: litery A–a', (await page.$$('.memory-letter')).length === 48);

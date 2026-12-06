@@ -183,7 +183,9 @@ Gdy dotkniesz złego pola, pojawi się „To nie ta kolejność…”. Nic nie p
 
 ## 5. Memory — odnajdywanie par
 
-**Na czym polega:** karty leżą zakryte; każdy obrazek jest na dwóch kartach. Odnajdź wszystkie pary.
+**Na czym polega:** karty leżą zakryte; każda karta występuje dwa razy. Odnajdź wszystkie pary.
+
+Domyślnie grasz **klasycznymi kartami do gry** (talia 52 kart). Para to dwie **identyczne** karty: ta sama wartość (as, 2–10, walet J, dama Q, król K) i ten sam kolor (kier ♥, karo ♦, pik ♠, trefl ♣). Uwaga na karty podobne — 7♥ i 7♦ to nie para. Na każdą planszę losowane są inne karty z talii. Na gęstych planszach (małe karty) awers jest uproszczony: duża wartość i duży symbol koloru, żeby dało się go łatwo odczytać.
 
 ### Jak grać
 
@@ -204,7 +206,7 @@ Nietrafiona para to nie błąd — to wskazówka. Nie ma licznika ruchów. Dwukr
 
 - **Układ kart:** 2 × 3 (3 pary), 3 × 4 (6), 4 × 4 (8), 4 × 6 (12), 6 × 6 (18), 6 × 8 (24 pary).
 - **Rodzaj kart:**
-  - **Obrazki** — owoce, warzywa, zwierzęta (pary identyczne).
+  - **Karty do gry** (domyślnie) — klasyczne karty: as, 2–10, walet, dama, król w czterech kolorach (pary identyczne).
   - **Podobne symbole** — strzałki w różnych kierunkach i figury z 1–4 kropkami; pary są identyczne, ale różnice między parami są drobne.
   - **Litery A–a** — parą jest **wielka i mała ta sama litera** (np. „A” i „a”).
 - **Zakrywanie nietrafionej pary:** po 1 s, 1,5 s, 3 s albo **Ręcznie** — karty czekają odkryte, aż dotkniesz dowolnej karty na planszy (to dotknięcie tylko zakrywa parę).

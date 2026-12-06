@@ -262,11 +262,15 @@ Wszystkie gry startują na poziomie **Średni** (`defaults` = wartości poziomu 
 ### 6.2. Memory (`memory.js`)
 
 - **Rozmiary** (`SIZES`): 2×3, 3×4, 4×4, 4×6, 6×6, 6×8 (kolumny × wiersze). Poziomy: Wprowadzający…Bardzo trudny w tej kolejności. Domyślnie 4×4 (Średni).
-- **Zestawy:** `PICTURES` (24 emoji: owoce, warzywa, rośliny, zwierzęta), `LETTERS` (`ABCDEFGHJKMNOPQRSTUVWXYZ` — bez I i L; awers: wielka dla `copy 0`, mała dla `copy 1`), `SIMILAR` (24 SVG: 8 strzałek co 45°, kwadrat/koło/romb z 1–4 kropkami, trójkąt z 1–4 kropkami; jeden kolor `#2a3f9e`).
+- **Zestawy:** `cards` — klasyczne karty do gry (domyślny; opis niżej), `LETTERS` (`ABCDEFGHJKMNOPQRSTUVWXYZ` — bez I i L; awers: wielka dla `copy 0`, mała dla `copy 1`), `SIMILAR` (24 SVG: 8 strzałek co 45°, kwadrat/koło/romb z 1–4 kropkami, trójkąt z 1–4 kropkami; jeden kolor `#2a3f9e`).
+- **Karty do gry:** talia `DECK_SIZE` = 52 (`SUITS` × `RANKS`; indeks karty = kolor · 13 + wartość; kolory: kier, karo, pik, trefl; wartości A, 2–10, J, Q, K). Na planszę losowane jest `pairCount` (maks. 24) różnych kart, każda dwa razy — talia wystarcza z zapasem. `cardFaceHtml(i)` zwraca dwa warianty awersu:
+  - `svg.pc-full` (viewBox 100 × 140): narożniki z wartością (`<text>`, „10” ściśnięte `textLength`) i symbolem koloru, powtórzone w prawym dolnym rogu obrócone o 180°; środek — as: jeden symbol 46 jednostek; 2–10: klasyczne układy symboli `PIPS` (kolumny x = 32/50/68, wiersze y = 30…110, symbole w dolnej połowie odwrócone); figury J/Q/K: ramka 54 × 102 z jasnym tłem, korona (K ostra, Q z kulkami, J bez), duża litera i symbol koloru;
+  - `span.pc-compact`: duża wartość i symbol koloru (wyświetlany zamiast pełnego awersu, gdy karta ma szerokość < 70 px — zapytanie `@container` w CSS).
+  Symbole kolorów to własne ścieżki SVG w polu 0..100 (bez znaków Unicode, które Android mógłby pokazać jako emoji). Kolory: czerwony `#c62828` (kier, karo), czarny `#1d2230` (pik, trefl). `cardName(i)` daje opis dla czytników ekranu („10 kier”, „as pik”) dodawany do `aria-label` odkrytej karty.
 - **Układ:** `layout` = potasowana talia `{pair, copy}`. „Ten sam układ” wywołuje `build()` bez `newLayout()`.
 - **Stan:** `first`, `second`, `lock`, `waitManual`, `found`, `previewing`. Reguły: ignorowane są dotknięcia odnalezionych kart i ponowne dotknięcie pierwszej karty; przy `lock` nie można odkryć trzeciej. Para → po 250 ms klasy `found` (+ `removed` w wariancie „znikają”). Różne → `timers.after(hide, coverPair)` lub tryb ręczny (`wait-manual`: dowolne dotknięcie karty tylko zakrywa parę).
 - **Podgląd:** wszystkie karty `flipped` przez `preview` ms.
-- **CSS:** odwracanie 3D (`perspective: 700px`, `rotateY(180deg)`, `backface-visibility: hidden`, 0,32 s); rewers — paski `#3a4f9a/#33468b` z jasnym kołem; awers `#f5f2ea`; rozmiar symbolu w jednostkach kontenera (`container-type: size`, emoji `58cqmin`, litera `56cqmin`).
+- **CSS:** karty w proporcjach 5 : 7 (`aspect-ratio: 5 / 7`, `--card-ratio: 1.4`; szerokość planszy = `min(94vw, 560px, (100dvh − chrome) · cols / (rows · 1,4))`); odwracanie 3D (`perspective: 700px`, `rotateY(180deg)`, `backface-visibility: hidden`, 0,32 s); zaokrąglenie `10% / 7.14%`; rewers — jasna ramka `#f3f1ea` i granatowa kratka `#2c4596` (dwa `repeating-linear-gradient` ±45°, `::before` z `inset: 5% 7%`); awers kart do gry `#fffdf8` z ramką `#cfc8b8`, pozostałych zestawów `#f5f2ea`; litery `56cqmin`, symbole SVG 72%; wersja uproszczona: wartość `min(52cqw, 36cqh)`, symbol `min(54cqw, 36cqh)`.
 
 ### 6.3. Lights Out (`lights-out.js`)
 
